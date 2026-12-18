@@ -1,0 +1,25 @@
+@import url("../../frontend/node_modules/@fontsource/instrument-sans/index.css");
+@import url("../../frontend/node_modules/@fontsource/instrument-sans/500.css");
+@import url("../../frontend/node_modules/@fontsource/instrument-sans/600.css");
+@import url("../../frontend/node_modules/@fontsource/instrument-serif/index.css");
+@import url("../../frontend/node_modules/@fontsource/jetbrains-mono/index.css");
+@import url("../../frontend/node_modules/@fontsource/jetbrains-mono/500.css");
+:root{--accent:#A74B1F;--accent-text:#893E19;--accent-pale:#CF9C84;--accent-tint:#F8F1ED;--success:#447D59;--success-text:#3F7352;--success-tint:#D3E6D9;--error:#C84930;--ink:#21252C;--body:#4A4F57;--muted:#6B7079;--line-strong:#666B78;--line-pale:#C3C7CC;--hairline:#E3E6E8;--page:#F1F3F3;--surface:#fff;--callout:#1B2027}
+*{box-sizing:border-box}
+body{margin:0;background:var(--page);color:var(--body);font:15px/1.45 "Instrument Sans",sans-serif}
+h1,h2,h3{color:var(--ink);margin:0;font-weight:600}
+.mono{font-family:"JetBrains Mono",monospace}
+.cur{font-size:.62em;color:var(--muted);font-family:"JetBrains Mono",monospace;margin-left:.3em}
+.panel{background:#fff;border:1px solid var(--hairline);border-radius:12px;box-shadow:0 1px 3px rgba(33,37,44,.07)}
+.pill{display:inline-block;font-size:12px;font-weight:600;padding:1px 9px;border-radius:99px;background:var(--hairline);color:var(--body)}
+.pill.late,.pill.lost{background:var(--error);color:#fff}.pill.won{background:var(--success);color:#fff}
+.btn{background:var(--accent);color:#fff;border:0;border-radius:8px;padding:8px 14px;font:600 14px "Instrument Sans";}
+.ring{width:34px;height:34px;border-radius:50%;border:2px solid var(--accent);background:var(--accent-tint);display:grid;place-items:center;flex:none}
+.ring svg{width:17px;height:17px;stroke:var(--accent);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.ring.grey{border-color:var(--line-pale);background:#fff}.ring.grey svg{stroke:var(--muted)}
+.red{color:var(--error)}.muted{color:var(--muted)}
+.nav a{display:flex;gap:10px;align-items:center;padding:8px 12px;border-radius:8px;color:var(--body);text-decoration:none;font-weight:500}
+.nav a.on{background:var(--accent-tint);color:var(--accent-text);font-weight:600}
+.tag{font-family:"Instrument Serif",serif;font-style:italic;color:var(--muted);font-size:15px}
+.hidden{display:none}
+.chart text{font-family:"Instrument Sans";font-size:11px;fill:#6B7079}

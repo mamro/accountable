@@ -1,0 +1,47 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>Mockup C: Callout and stage cards</title>
+<link rel="stylesheet" href="base.css"><script src="data.js"></script>
+<style>
+.app{display:grid;grid-template-columns:240px 1fr;min-height:100vh}
+aside{background:#fff;border-right:1px solid var(--hairline);padding:24px 16px}
+.brand{font:600 22px "Instrument Sans";color:var(--ink);padding:0 12px}
+main{padding:30px 36px}
+.callout{background:var(--callout);color:#fff;border-radius:12px;padding:18px 24px;display:flex;justify-content:space-between;align-items:center;margin:18px 0}
+.callout b{font-size:20px;font-weight:600}.callout a{color:#fff;font-weight:600;text-decoration:underline}
+.set{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:18px}
+.tile{padding:16px;display:flex;flex-direction:column;gap:10px}.tile.pick{border:2px solid var(--accent)}
+.tile .n{font:500 28px "JetBrains Mono";color:var(--ink)}
+.rows{display:grid;grid-template-columns:1fr 1fr 1fr;gap:16px;margin-bottom:16px}
+.p{padding:18px 20px}.p h3{font-size:16px;margin-bottom:6px}
+.wide{grid-column:span 2}
+.stages{display:grid;grid-template-columns:repeat(4,1fr) 0.8fr 0.8fr;gap:12px;margin:16px 0}
+.sc{padding:12px;display:flex;gap:10px;align-items:center}.sc.pick{border:2px solid var(--accent)}
+.lists{display:grid;grid-template-columns:repeat(6,minmax(220px,1fr));gap:12px;overflow:auto}
+.deal{border-radius:10px!important}
+</style></head><body>
+<div class="app"><aside><div class="brand">Accountable</div><div class="tag" style="padding:2px 12px 24px;font-size:17px">Every deal in view</div><div id="nav"></div></aside>
+<main>
+<section id="dash">
+<h1 style="font-size:30px">Dashboard</h1>
+<div class="callout"><div><div style="color:#C3C7CC;font-size:13px">Needs attention</div><b id="ct"></b></div><a>Open the pipeline</a></div>
+<div class="set" id="kpis"></div>
+<div class="rows"><div class="panel p wide"><h3>Revenue won by month</h3><div class="muted" style="font-size:13px;margin-bottom:4px">USD. Up from $18K USD in January to $71K USD in December.</div><div id="l"></div></div>
+<div class="panel p"><h3>Sales funnel</h3><div class="muted" style="font-size:13px">Value reaching each stage</div><div id="f" style="font-size:13px"></div></div></div>
+<div class="rows"><div class="panel p"><h3>Deals won by month</h3><div class="muted" style="font-size:13px">Count</div><div id="b"></div></div><div class="panel p"><h3>Open pipeline by stage</h3><div id="s"></div></div><div class="panel p"><h3>Follow-ups</h3><div id="fu"></div></div></div>
+<div class="panel p"><h3>Recent activity</h3><div id="rc"></div></div>
+</section>
+<section id="pipe" class="hidden">
+<h1 style="font-size:30px">Pipeline</h1>
+<div class="stages" id="stages"></div>
+<div class="lists" id="board"></div></section>
+</main></div>
+<script>
+const pipe=location.hash=='#pipeline';window.CUR=pipe?4:0;
+nav.innerHTML=sidebar();dash.classList.toggle('hidden',pipe);document.getElementById('pipe').classList.toggle('hidden',!pipe);
+ct.innerHTML=KPI.late+' deals are past their close date, worth <span class="mono">$'+KPI.lateV.toLocaleString()+'</span> <span style="font-size:13px;font-weight:400">USD</span>';
+const ks=[['coin','Open pipeline',M(KPI.open),KPI.openN+' open deals'],['target','Expected revenue',M(KPI.exp),'Weighted by probability'],['trophy','Won this month',M(KPI.won),KPI.wonN+' deals'],['clock','Late deals','<span class="red">'+KPI.late+'</span>','Past their close date']];
+kpis.innerHTML=ks.map((k,i)=>`<div class="panel tile ${i==3?'pick':''}"><div style="display:flex;gap:10px;align-items:center">${ic(k[0],i==3?'':'grey')}<span class="muted">${k[1]}</span></div><div class="n">${k[2]}</div><div class="muted" style="font-size:12px">${k[3]}</div></div>`).join('');
+l.innerHTML=line(640,220);b.innerHTML=bars(300,200);f.innerHTML=funnel();s.innerHTML=stagebars();fu.innerHTML=follow().split('</div></div><span').length?follow():'';rc.innerHTML=recent();
+const icons={new:'deal',qualified:'target',proposal:'note',negotiation:'call',won:'trophy',lost:'clock'};
+stages.innerHTML=STAGES.map(st=>{const t=stageTot(st[0]);return `<div class="panel sc ${st[0]=='negotiation'?'pick':''}">${ic(icons[st[0]],st[0]=='negotiation'?'':'grey')}<div><b style="color:var(--ink)">${st[1]}</b> <span class="muted">${t.n}</span><div class="mono" style="font-size:13px">${M(t.v)}</div><div class="muted" style="font-size:12px">Expected <span class="mono">${st[0]=='lost'?'$0':'$'+Math.round(t.e).toLocaleString()}</span></div></div></div>`}).join('');
+board.innerHTML=STAGES.map(st=>`<div><div style="display:flex;justify-content:space-between;margin-bottom:8px"><b style="color:var(--ink)">${st[1]}</b><a style="color:var(--accent-text);font-weight:600;font-size:13px">+ Add deal</a></div>${DEALS[st[0]].map(d=>card(d)).join('')}</div>`).join('');
+</script></body></html>

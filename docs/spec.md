@@ -235,6 +235,17 @@ Dialogs built on Radix Dialog (already installed), with react-hook-form and zod.
 - **Contact**: first name, last name, organization (dropdown), email, phone, job title, status.
 - **Deal**: name, organization (dropdown), main contact (dropdown, only contacts of the chosen organization, optional), stage, value (USD), probability (%), close date. Changing the stage in the form changes the probability field to the stage default as a preview; the user can then overwrite it. The same preview applies to the close date for Won and Lost.
 
+## Chosen mockup
+
+Three mockups of the dashboard and pipeline were made in `docs/mockups/`. **Mockup B, Funnel first** (`docs/mockups/b-funnel-first.html`, screenshots `b-funnel-first-dashboard.png` and `b-funnel-first-pipeline.png`) is the design to build. A (Standard) and C (Callout) are not used.
+
+What B means for the build, within the Screens section above:
+
+- **Dashboard:** the four figures sit in one strip inside a single panel, with thin dividers between them, not as four separate cards. The sales funnel is the largest panel, directly under the strip. Below it, the two charts (revenue won, deals won) sit side by side, then open pipeline by stage with its two-column layout. Follow-ups and recent activity form a right-hand column beside all of that.
+- **Pipeline:** a summary strip above the board shows Open value, Expected revenue and the number of open deals. Each column has a header panel (stage, count, value, expected revenue, "+ Add deal" link), and the cards below it are compact.
+- **Shell:** a narrower sidebar (200 px) with no panel background or divider line, so the nav sits directly on the page background.
+- The mockup is a visual reference only. Where it differs from this spec (the spec's rules on stage colours, late deals, money format and fonts), the spec wins.
+
 ## Look and feel
 
 All from the brand skill; this section turns it into build rules.

@@ -1,0 +1,47 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>Mockup B: Funnel first</title>
+<link rel="stylesheet" href="base.css"><script src="data.js"></script>
+<style>
+.app{display:grid;grid-template-columns:200px 1fr;min-height:100vh}
+aside{padding:22px 12px}
+.brand{font-weight:600;font-size:19px;color:var(--ink);padding:0 12px 18px}
+main{padding:22px 28px 22px 8px}
+.strip{display:grid;grid-template-columns:repeat(4,1fr);padding:14px 0;margin:14px 0}
+.strip>div{padding:0 20px;border-left:1px solid var(--hairline)}.strip>div:first-child{border-left:0}
+.strip .n{font:500 24px "JetBrains Mono";color:var(--ink)}
+.layout{display:grid;grid-template-columns:1fr 340px;gap:14px}
+.stack{display:grid;gap:14px;align-content:start}
+.p{padding:16px 18px}.p h3{font-size:16px}
+.two{display:grid;grid-template-columns:1.5fr 1fr;gap:14px}
+.lane{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:12px}
+.board{display:grid;grid-template-columns:repeat(6,minmax(220px,1fr));gap:12px;overflow:auto}
+.deal{padding:9px 11px!important}
+.hd{padding:10px 12px;margin-bottom:10px}
+.bar{height:5px;background:var(--page);border-radius:3px;margin-top:6px}.bar i{display:block;height:100%;background:var(--accent);border-radius:3px}
+</style></head><body>
+<div class="app"><aside><div class="brand">Accountable</div><div id="nav"></div></aside>
+<main>
+<section id="dash">
+<h1 style="font-size:26px">Dashboard</h1>
+<div class="panel strip" id="strip"></div>
+<div class="layout"><div class="stack">
+<div class="panel p"><h3>Sales funnel</h3><div class="muted" style="font-size:13px;margin-bottom:6px">How much value reaches each stage, and what share of New gets there</div><div id="f" style="font-size:15px"></div></div>
+<div class="two"><div class="panel p"><h3>Revenue won by month</h3><div class="muted" style="font-size:12px">USD</div><div id="l"></div></div><div class="panel p"><h3>Deals won by month</h3><div class="muted" style="font-size:12px">Count</div><div id="b"></div></div></div>
+<div class="panel p"><h3>Open pipeline by stage</h3><div class="muted" style="font-size:12px">Value (Rust) against expected revenue (Slate)</div><div id="s" style="display:grid;grid-template-columns:1fr 1fr;gap:0 28px"></div></div>
+</div><div class="stack"><div class="panel p"><h3>Follow-ups</h3><div id="fu"></div></div><div class="panel p"><h3>Recent activity</h3><div id="rc"></div></div></div></div>
+</section>
+<section id="pipe" class="hidden">
+<h1 style="font-size:26px">Pipeline</h1>
+<div class="panel strip" style="grid-template-columns:1fr 1fr 1fr" id="ps"></div>
+<div class="board" id="board"></div></section>
+</main></div>
+<script>
+const pipe=location.hash=='#pipeline';window.CUR=pipe?4:0;
+nav.innerHTML=sidebar();dash.classList.toggle('hidden',pipe);document.getElementById('pipe').classList.toggle('hidden',!pipe);
+const ks=[['Open pipeline',M(KPI.open),KPI.openN+' open deals'],['Expected revenue',M(KPI.exp),'Weighted'],['Won this month',M(KPI.won),KPI.wonN+' deals'],['Late deals','<span class="red">'+KPI.late+'</span>','Past close date']];
+strip.innerHTML=ks.map(k=>`<div><div class="muted" style="font-size:13px">${k[0]}</div><div class="n">${k[1]}</div><div class="muted" style="font-size:12px">${k[2]}</div></div>`).join('');
+l.innerHTML=line(420,200);b.innerHTML=bars(260,200);f.innerHTML=funnel();s.innerHTML=stagebars();fu.innerHTML=follow();rc.innerHTML=recent();
+let ov=0,oe=0,n=0;
+board.innerHTML=STAGES.map(st=>{const t=stageTot(st[0]);if(st[0]!='won'&&st[0]!='lost'){ov+=t.v;oe+=t.e;n+=t.n}
+return `<div><div class="panel hd"><div style="display:flex;justify-content:space-between"><b style="color:var(--ink)">${st[1]}</b><span class="muted">${t.n}</span></div><div class="mono" style="font-size:13px">${M(t.v)}</div><div class="muted" style="font-size:12px">Expected <span class="mono">${st[0]=='lost'?'$0':'$'+Math.round(t.e).toLocaleString()}</span></div><a style="color:var(--accent-text);font-size:13px;font-weight:600">+ Add deal</a></div>${DEALS[st[0]].map(d=>card(d)).join('')}</div>`}).join('');
+ps.innerHTML=`<div><div class="muted" style="font-size:13px">Open value</div><div class="n" style="font:500 24px 'JetBrains Mono';color:var(--ink)">${M(ov)}</div></div><div><div class="muted" style="font-size:13px">Expected revenue</div><div style="font:500 24px 'JetBrains Mono';color:var(--ink)">${M(Math.round(oe))}</div></div><div><div class="muted" style="font-size:13px">Open deals</div><div style="font:500 24px 'JetBrains Mono';color:var(--ink)">${n}</div></div>`;
+</script></body></html>
