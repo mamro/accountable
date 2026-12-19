@@ -1,31 +1,41 @@
-# Spec: the Accountable MVP
+# Spec: Accountable
 
-Requirements and design for the MVP described in `docs/intent.md`, built on `docs/TECH_STACK.md` and styled with the project brand skill (`.claude/skills/brand/SKILL.md`).
+This is the single description of Accountable as it stands today: what it does, how it behaves and how it looks. It is the first thing to read. It is built on `docs/TECH_STACK.md` and styled with the project brand skill (`.claude/skills/brand/SKILL.md`). When the product changes, this file changes with it.
 
-## Concerns
+## Problem
 
-**Status: all 12 reviewed and settled.** Eleven were accepted as written. Concern 2 was changed to `$48,000 USD` (suffix, not the `US$` prefix).
+A small business keeps track of its customers and sales in spreadsheets, inboxes and people's heads. Nobody can see at a glance which companies we deal with, who our contacts are, what's in the sales pipeline, what happened last with a customer or what needs doing next.
 
-Read these first. Items 1 to 4 are places where the intent can't be followed to the letter, or leaves a gap that changes what gets built. Each one has the choice this spec makes. Say so if you want a different one.
+## What Accountable is
 
-1. **Fonts vs. offline.** The brand says fonts come from Google Fonts. The intent says the app must work with no internet. This spec bundles the fonts from npm (`@fontsource/instrument-sans`, `instrument-serif`, `jetbrains-mono`, already installed) and loads nothing from Google.
+A business management system: a sales CRM that will grow into a full Business OS, including ERP. Today it is a complete sales CRM for one person, running on their own computer: a private Salesforce that does the everyday CRM essentials well. It should feel sharp, modern and professional.
+
+It has five sections (Dashboard, Organizations, Contacts, Deals, Pipeline) and four kinds of record (organization, contact, deal, activity), described below. It ships with realistic sample data and runs locally with no internet connection. Every change is kept in a local database, and one command resets the data to the sample data.
+
+Not in the product: sign-in, user accounts or several users; dark mode or a phone layout; AI features; email, calendar or phone integrations; currencies other than US dollars; reports beyond the dashboard; tags or custom fields; changing the pipeline stages; importing or exporting data.
+
+## Design decisions
+
+Places where the requirements left a gap or pulled in two directions, and the choice made for each. These are settled; changing one is a change to the product.
+
+1. **Fonts vs. offline.** The brand says fonts come from Google Fonts, but the app must work with no internet. This spec bundles the fonts from npm (`@fontsource/instrument-sans`, `instrument-serif`, `jetbrains-mono`, already installed) and loads nothing from Google.
 2. **"Money is always shown with its currency".** Decided: every amount is written `$48,000 USD`, compact `$48K USD` on cards and chart axes. This is the most literal reading of the brand; it is noisy in dense tables, so the currency suffix is set in the muted colour and a smaller size there.
-3. **The funnel has no stage history to draw on.** "How much value reaches each stage" needs to know which stages a deal passed through, but sample deals have no history and a deal can be dragged straight from New to Won. This spec counts a deal at every stage up to and including its current one: a deal at Proposal adds to New, Qualified and Proposal. Won deals count at every stage. Lost deals are left out, because we don't know how far they got. Say if you'd rather record stage history properly.
-4. **The intent leaves open what happens to links when a contact is deleted.** An activity can belong to a contact, a deal or both. This spec says: deleting a contact deletes the activities that belong only to that contact; activities that also belong to a deal stay on the deal, with the contact removed; deals that had the contact as their main contact keep existing with no main contact. The confirmation lists the numbers.
+3. **The funnel has no stage history to draw on.** The funnel shows how much value reaches each stage, which needs to know which stages a deal passed through, but sample deals have no history and a deal can be dragged straight from New to Won. This spec counts a deal at every stage up to and including its current one: a deal at Proposal adds to New, Qualified and Proposal. Won deals count at every stage. Lost deals are left out, because we don't know how far they got. Recording stage history properly is a possible later change.
+4. **What happens to links when a contact is deleted.** An activity can belong to a contact, a deal or both. This spec says: deleting a contact deletes the activities that belong only to that contact; activities that also belong to a deal stay on the deal, with the contact removed; deals that had the contact as their main contact keep existing with no main contact. The confirmation lists the numbers.
 5. **Brand guidelines contradict each other in two places.** They say panels have a `#E3E6E8` hairline and also "rounded with no outline", and they mention Sea Green and Marigold, which are not defined anywhere. This spec uses the hairline (it's the specific rule) and ignores the stray colour names. The dark mode palette is in the brand file but out of scope.
 6. **The brand rules out the usual way to flag a late deal.** A coloured stripe down one edge of a card is banned. A late deal stands out through a red "Late" pill, a red close date, and a full red outline on its pipeline card.
-7. **A contact must belong to an organization.** The intent doesn't say whether a lead can exist without one. The MVP requires it, which keeps the "open a contact, see their organization" page simple. Relaxing it later means making one column nullable.
+7. **A contact must belong to an organization.** A lead cannot exist without one. This is required, which keeps the "open a contact, see their organization" page simple. Relaxing it later means making one column nullable.
 8. **A deal reopened from Won or Lost keeps its close date.** That date is then in the past, so the deal shows as late straight away. That is accurate (the deal is open and past due) and it prompts the salesperson to set a new date. The alternative, clearing the date, would make the field optional everywhere.
 9. **Tables load everything and search and sort in the browser.** Right for one person with hundreds of records. It won't scale to tens of thousands; the API would then need paging and server-side search. Noted for the multi-user phase.
-10. **The "run it" command needs a one-time install first.** `npm run dev` is the single command, but a fresh checkout needs `npm install` and `uv sync` once. `docs/STATUS.md` will say so. Whether that meets "one documented command" for a non-technical person depends on how strictly you read it; a `postinstall` or a `predev` check can cover `uv sync` if you want it.
+10. **The "run it" command needs a one-time install first.** `npm run dev` is the single command, but a fresh checkout needs `npm install` and `uv sync` once. `docs/STATUS.md` says so. Whether that meets "one documented command" for a non-technical person depends on how strictly you read it; a `postinstall` or a `predev` check can cover `uv sync` if you want it.
 11. **No sign-in, but the server only listens on `127.0.0.1`.** Otherwise anyone on the same network could read and delete the data. This must stay true until sign-in exists.
 12. **Brand colour is mostly grey.** Stages don't get their own colours, so the funnel, the board and the stage pills are told apart by position and label, not by hue. Green and red are used only for Won, Lost, late and overdue. If the board feels flat in review, that's the brand working as written, not a bug.
 
 ## Goals and non-goals
 
-Goals: everything in the intent's five sections, four record types, sample data, local run, persistence, reset command and success criteria.
+Goals: the five sections, four record types, sample data, local run, persistence and a reset command, as described here.
 
-Non-goals: everything the intent lists as not in the MVP, plus stage history, undo, audit trail, paging, and keyboard shortcuts beyond what the libraries give for free.
+Non-goals: everything listed above under "Not in the product", plus stage history, undo, audit trail, paging, and keyboard shortcuts beyond what the libraries give for free.
 
 ## Users and screen size
 
@@ -209,7 +219,7 @@ Laid out as a grid, top to bottom:
 1. **Four figures:** Open pipeline (value of open deals, and the count), Expected revenue, Won this month (value and count), Late deals (count, red when above zero). Numbers in JetBrains Mono, large; labels in Grey.
 2. **Revenue won by month**: a line chart, 12 months, Rust line with the last point marked. Y axis ticks like `$60K`, with "USD" in the axis title; tooltip "March 2026: $62,000 USD from 3 deals".
 3. **Deals won by month**: a bar chart, the same 12 months, Rust bars. A short caption says it's a count.
-4. **Sales funnel**: a horizontal funnel or stacked horizontal bars, New to Won, each labelled with its value and, beside it, the percentage of the New value that reaches that stage. This is the "visual of the pipeline" required by the intent.
+4. **Sales funnel**: a horizontal funnel or stacked horizontal bars, New to Won, each labelled with its value and, beside it, the percentage of the New value that reaches that stage. This is the dashboard's visual of the pipeline, alongside a line chart and a bar chart.
 5. **Open pipeline by stage**: a bar per open stage showing its value, with expected revenue as a second, smaller bar (Slate), so the gap between "what's in play" and "what we expect" is visible.
 6. **Follow-ups**: a list. Overdue ones show first with a red date and the number of days overdue; upcoming ones show the date. Each row shows the description, the contact or deal it's about (a link), and a checkbox that marks it done; it leaves the list at once. An empty list says "No follow-ups due."
 7. **Recent activity**: the last 10 entries, each with type icon, text, link to what it's about, and a relative time ("2 days ago").
@@ -237,9 +247,9 @@ Dialogs built on Radix Dialog (already installed), with react-hook-form and zod.
 
 ## Chosen mockup
 
-Three mockups of the dashboard and pipeline were made in `docs/mockups/`. **Mockup B, Funnel first** (`docs/mockups/b-funnel-first.html`, screenshots `b-funnel-first-dashboard.png` and `b-funnel-first-pipeline.png`) is the design to build. A (Standard) and C (Callout) are not used.
+Three mockups of the dashboard and pipeline were made in `docs/mockups/`. **Mockup B, Funnel first** (`docs/mockups/b-funnel-first.html`, screenshots `b-funnel-first-dashboard.png` and `b-funnel-first-pipeline.png`) is the design that was built. A (Standard) and C (Callout) are not used.
 
-What B means for the build, within the Screens section above:
+What B means for the layout, within the Screens section above:
 
 - **Dashboard:** the four figures sit in one strip inside a single panel, with thin dividers between them, not as four separate cards. The sales funnel is the largest panel, directly under the strip. Below it, the two charts (revenue won, deals won) sit side by side, then open pipeline by stage with its two-column layout. Follow-ups and recent activity form a right-hand column beside all of that.
 - **Pipeline:** a summary strip above the board shows Open value, Expected revenue and the number of open deals. Each column has a header panel (stage, count, value, expected revenue, "+ Add deal" link), and the cards below it are compact.
@@ -299,7 +309,7 @@ All at the repo root, as npm scripts, working the same on Mac, Linux and Windows
 | `npm run seed` | Deletes all data and loads the sample data again. Run it while the app is stopped. It asks for no confirmation, so it is documented as destructive. |
 | `npm test` | Runs Vitest, pytest and Playwright in turn and fails if any fails. |
 
-The project uses `concurrently` to run two processes in `npm run dev`, and `cross-env` for environment variables, so there is no shell-specific syntax. `docs/STATUS.md` records the one-time setup and these commands once they exist.
+The project uses `concurrently` to run two processes in `npm run dev`, and `cross-env` for environment variables, so there is no shell-specific syntax. `docs/STATUS.md` records the one-time setup and these commands.
 
 ## Project layout
 
@@ -337,7 +347,7 @@ Every test run uses its own database file and its own ports, so running them nev
 - Form validation messages.
 - Pipeline reorder logic: given a list and a drop, the new order and column totals.
 
-**Playwright (e2e, installed Google Chrome):** starts backend and frontend itself with a fresh seeded test database and a fixed "today" for the seed; each test resets the data. The tests are written from the success criteria in the intent, one group per criterion:
+**Playwright (e2e, installed Google Chrome):** starts backend and frontend itself with a fresh seeded test database and a fixed "today" for the seed; each test resets the data. The tests are grouped by what a salesperson does:
 
 1. Start, land on the dashboard, every screen has data.
 2. For organizations, contacts and deals: add, search, sort, edit, delete (with the confirmation text and counts), reload and see the change kept, restart the app and see it kept; run the reset and see the sample data return.
@@ -347,20 +357,8 @@ Every test run uses its own database file and its own ports, so running them nev
 6. Mark a deal won: the dashboard's won figures and charts change; add a follow-up: it appears. The board's open total equals the dashboard's open pipeline.
 7. Every screen: no errors or warnings in the browser console, and a screenshot is kept for a human to look at.
 
-Criterion 8 of the intent (someone using it end to end in a real browser, checking each screen by eye) is a manual check done before the MVP is called finished, separate from the automated tests, using the screenshots as a starting point and the browser's console as a second check.
+Passing tests is not enough. Before a change is called finished, someone also uses the product end to end in a real browser, the way a salesperson would, checks each screen by eye against the brand, and checks that the browser console shows no errors. The e2e screenshots are the starting point.
 
-## Build order
+## Later
 
-Each step ends with the tests for it passing and `docs/STATUS.md` updated.
-
-1. **Skeleton:** npm workspace, FastAPI app, Vite app, `npm run dev`, `npm test` with one passing test of each kind, fonts and colour tokens, app shell and nav.
-2. **Data layer:** tables, rules, seed, `npm run seed`, `GET /api/meta`.
-3. **Organizations, contacts, deals:** API, then tables, forms, delete confirmations, detail pages.
-4. **Activities and timelines.**
-5. **Pipeline:** board, drag and drop, move endpoint, totals, add in a column.
-6. **Dashboard.**
-7. **Polish and end-to-end pass:** the full Playwright suite, console cleanliness, a manual walk through every screen against the brand, and a final fix list.
-
-## Out of scope for the spec, left for later
-
-Sign-in and several users, who-did-what history, deployment to Render, the move to Supabase and Postgres (the Core-only data layer and the lack of SQLite-specific features are there to make that move easier), dark mode, phone layout, imports and exports, custom stages, reports beyond the dashboard.
+Not built, and expected to come: sign-in and several users, who-did-what history, making the app available beyond the computer it runs on (deployment to Render), the move to Supabase and Postgres (the Core-only data layer and the lack of SQLite-specific features are there to make that move easier), dark mode, phone layout, imports and exports, custom stages, reports beyond the dashboard.

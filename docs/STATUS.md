@@ -1,6 +1,6 @@
 # Status
 
-The MVP described in `docs/plan.md` is built, with all automated tests passing. The manual check (intent criterion 8) is not done yet.
+The MVP described in `docs/changes/mvp/plan.md` is built, with all automated tests passing. The manual check (intent criterion 8) is not done yet.
 
 ## Done
 

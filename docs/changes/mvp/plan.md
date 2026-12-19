@@ -1,6 +1,6 @@
 # Plan: the Accountable MVP
 
-Draft of `docs/plan.md`, built from `docs/intent.md`, `docs/spec.md` and `docs/TECH_STACK.md`. Design B (Funnel first) is the visual target.
+Plan for the `mvp` change, built from `docs/changes/mvp/intent.md`, `docs/spec.md` and `docs/TECH_STACK.md`. Design B (Funnel first) is the visual target.
 
 ## Files that change
 
@@ -8,7 +8,7 @@ Root
 - `package.json`: npm workspace (`frontend/`), scripts `dev`, `seed`, `test`; dev deps `concurrently`, `cross-env`, `@playwright/test`
 - `pyproject.toml`, `uv.lock`: FastAPI, uvicorn, SQLAlchemy, Pydantic, pytest, httpx
 - `docs/STATUS.md`: one-time setup, commands, progress. Updated after every phase
-- `docs/plan.md`: this plan
+- `docs/changes/mvp/plan.md`: this plan
 
 Backend (`backend/app/`)
 - `main.py`: app, CORS-free `/api` mount, binds 127.0.0.1, seeds when the DB file is new
