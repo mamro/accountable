@@ -54,3 +54,7 @@ export type OrganizationForm = z.input<typeof organizationSchema>;
 export type ContactForm = z.input<typeof contactSchema>;
 export type DealForm = z.input<typeof dealSchema>;
 export type ActivityForm = z.input<typeof activitySchema>;
+export type OrganizationOutput = z.output<typeof organizationSchema>;
+export type ContactOutput = z.output<typeof contactSchema>;
+export type DealOutput = z.output<typeof dealSchema>;
+export type ActivityOutput = z.output<typeof activitySchema>;

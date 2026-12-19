@@ -8,7 +8,7 @@ import { todayISO, fromLocalInput, toLocalInput } from "../lib/dates";
 import { defaultCloseDate } from "../lib/pipeline";
 import {
   activitySchema, contactSchema, dealSchema, organizationSchema,
-  type ActivityForm, type ContactForm, type DealForm, type OrganizationForm,
+  type ActivityForm, type ActivityOutput, type ContactForm, type ContactOutput, type DealForm, type DealOutput, type OrganizationForm, type OrganizationOutput,
 } from "../lib/schemas";
 import { Check } from "./Check";
 import { Dialog } from "./Dialog";
@@ -34,7 +34,7 @@ export function OrganizationDialog({ organization, onClose, onSaved }: {
   organization?: Organization; onClose: () => void; onSaved?: (o: { id: number }) => void;
 }) {
   const save = useSave<{ id: number }>("organizations");
-  const form = useForm<OrganizationForm>({
+  const form = useForm<OrganizationForm, unknown, OrganizationOutput>({
     resolver: zodResolver(organizationSchema),
     defaultValues: {
       name: organization?.name ?? "", website: organization?.website ?? "",
@@ -74,7 +74,7 @@ export function ContactDialog({ contact, organizationId, onClose }: {
   const orgs = useOrganizations();
   const meta = useMeta();
   const save = useSave("contacts");
-  const form = useForm<ContactForm>({
+  const form = useForm<ContactForm, unknown, ContactOutput>({
     resolver: zodResolver(contactSchema),
     defaultValues: {
       first_name: contact?.first_name ?? "", last_name: contact?.last_name ?? "",
@@ -135,7 +135,7 @@ export function DealDialog({ deal, stage, organizationId, onClose }: {
   const startStageInfo = stages.find((s) => s.id === startStage);
   const today = todayISO();
 
-  const form = useForm<DealForm>({
+  const form = useForm<DealForm, unknown, DealOutput>({
     resolver: zodResolver(dealSchema),
     defaultValues: {
       name: deal?.name ?? "",
@@ -217,7 +217,7 @@ export function ActivityDialog({ activity, contactId, deal, contactDeals, onClos
   onClose: () => void;
 }) {
   const save = useSave("activities");
-  const form = useForm<ActivityForm>({
+  const form = useForm<ActivityForm, unknown, ActivityOutput>({
     resolver: zodResolver(activitySchema),
     defaultValues: {
       type: (activity?.type === "stage_change" ? "note" : activity?.type) ?? "note",

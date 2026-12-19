@@ -49,3 +49,5 @@ Then, from the repo root:
 - Drag and drop: cards do not slide aside while dragging. The drop place is read from where the pointer is let go; the keyboard path uses the library's own placement. The board scrolls sideways near its edge, as the library does by default.
 - `uv run pytest` fails on this machine ("trampoline failed to canonicalize script path"), so the scripts use `uv run python -m pytest`.
 - Stage defaults are defined once in `backend/app/rules.py` and reach the frontend through `GET /api/meta`.
+- `@hookform/resolvers` must be v5 to work with zod 4. v3 throws a raw `ZodError` on invalid input, so no validation message shows. If a form stops showing errors after a dependency change, delete `frontend/node_modules/.vite` (Vite's cache does not notice the root lockfile changing).
+- The seed never stamps a stage-change activity at or after "now" (a Won deal that closes later this month used to push its entry to the top of recent activity).

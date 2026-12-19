@@ -204,7 +204,7 @@ def load_seed(conn: Connection, today: date) -> dict:
             when = today - timedelta(days=negotiation_days[neg_i])
             neg_i += 1
         else:
-            when = close
+            when = min(close, today - timedelta(days=1))  # never stamp an activity at or after "now"
         rows.append(dict(
             type="stage_change", contact_id=None, deal_id=deal_ids[i],
             description=f"Moved from {stage_label(came_from[stage])} to {stage_label(stage)}",
