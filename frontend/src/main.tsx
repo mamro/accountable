@@ -9,7 +9,7 @@ import { ContactsPage, DealsPage, OrganizationsPage } from "./routes/Lists";
 import { NotFound } from "./routes/NotFound";
 import { PipelinePage } from "./routes/Pipeline";
 import "./styles.css";
-
+const apiKey = "1234567891022145sasa5d45asd";
 const queryClient = new QueryClient({
   defaultOptions: { queries: { retry: 1, refetchOnWindowFocus: false } },
 });
