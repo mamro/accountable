@@ -1,16 +1,51 @@
 # Status
 
-The project has not yet started building.
+The MVP described in `docs/plan.md` is built, with all automated tests passing. The manual check (intent criterion 8) is not done yet.
 
 ## Done
 
-- `docs/intent.md`: what we're building.
-- `docs/spec.md`: requirements and design for the MVP, with open concerns at the top.
+- Phase 1, skeleton: npm workspace, FastAPI app, Vite app, `npm run dev`, `npm test`, bundled fonts, brand tokens, shell and nav.
+- Phase 2, data layer: tables, rules, seed, `npm run seed`, `GET /api/meta`.
+- Phase 3, organizations, contacts, deals: API, validation, tables with search and sort, forms, delete confirmations with counts, detail pages, contact status filter.
+- Phase 4, activities and timelines: activity API, log and edit forms, timelines, follow-up done checkbox, automatic stage-change entries.
+- Phase 5, pipeline: move endpoint, board, drag and drop with mouse and keyboard, optimistic update with rollback, live totals, add deal in a column, late cards.
+- Phase 6, dashboard: dashboard endpoint and the layout of mockup B.
+- Phase 7, polish and proof: Playwright suite written and passing, console-clean check, screenshots of every screen in `e2e/screenshots/`.
+
+## Test results
+
+- pytest: 47 tests, `backend/tests/`
+- Vitest: 30 tests, `frontend/src/lib/lib.test.ts`
+- Playwright (Chrome): 21 tests in `e2e/`, one file per intent criterion 1 to 7
 
 ## Next
 
-Review the concerns at the top of `docs/spec.md`, then start with step 1 of its build order (the skeleton).
+Criterion 8 by hand: walk every screen and action in a real browser, compare each screen to the brand by eye (use `e2e/screenshots/` as a start), and check the console. Then fix whatever turns up.
 
 ## How to run the app
 
-Not built yet. The commands will be `npm run dev`, `npm test` and `npm run seed`; see `docs/spec.md`.
+Once, after a fresh checkout:
+
+```
+npm install
+uv sync
+```
+
+Then, from the repo root:
+
+| Command | What it does |
+|---|---|
+| `npm run dev` | Starts the API (`127.0.0.1:8000`) and the web app (`http://localhost:5173`). Open the web address. The database at `data/accountable.db` is created and filled with sample data when missing. |
+| `npm run seed` | Deletes all data and loads the sample data again. Destructive, asks nothing. Run it with the app stopped. |
+| `npm test` | Vitest, then pytest, then Playwright. Uses its own database (`e2e/.data/e2e.db`), ports (8101, 5273) and a fixed "today" (2026-06-15). Never touches `data/accountable.db`. |
+
+## Notes and deviations
+
+- Sample data: the spec asks for 9 won deals and also "a few in every month". Nine deals cannot fill twelve months, so they sit in 7 of the 12 months and the others are zero (the chart zero-fills them). The seed produces 71 activities (the spec says about 70).
+- `data/accountable.db` and `e2e/.data/e2e.db` from an earlier attempt used different table names. They were not touched. The app adds its own tables to the same file and loads the sample data into them. Delete the file for a clean start.
+- "A deal's probability or close date counts as set by hand" when the request carries a value that differs from the stored one. A request that repeats the stored value, together with a stage change, gets the new stage's default.
+- The e2e restart check starts a second API process on the same database file and reads the data back. It does not stop and restart the main test server.
+- The e2e suite has a test-only endpoint, `POST /api/_e2e/reset`, which exists only when `ACCOUNTABLE_E2E=1`.
+- Drag and drop: cards do not slide aside while dragging. The drop place is read from where the pointer is let go; the keyboard path uses the library's own placement. The board scrolls sideways near its edge, as the library does by default.
+- `uv run pytest` fails on this machine ("trampoline failed to canonicalize script path"), so the scripts use `uv run python -m pytest`.
+- Stage defaults are defined once in `backend/app/rules.py` and reach the frontend through `GET /api/meta`.
