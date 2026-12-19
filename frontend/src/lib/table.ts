@@ -13,7 +13,9 @@ export function compareValues(a: Cell, b: Cell): number {
 export function rowMatches(cells: Cell[], query: string): boolean {
   const words = query.toLowerCase().split(/\s+/).filter(Boolean);
   if (words.length === 0) return true;
-  const haystack = cells.filter((c) => c !== null && c !== undefined).map((c) => String(c).toLowerCase());
+  const haystack = cells
+    .filter((c) => c !== null && c !== undefined)
+    .map((c) => String(c).toLowerCase());
   return words.every((w) => haystack.some((h) => h.includes(w)));
 }
 

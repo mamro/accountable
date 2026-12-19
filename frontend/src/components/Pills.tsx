@@ -18,8 +18,9 @@ export function LatePill() {
 export function useIsLate() {
   const { data } = useMeta();
   const today = todayISO();
-  return (deal: Pick<Deal, "stage" | "close_date" | "value" | "probability" | "id" | "position">) =>
-    data ? isLate(deal, today, data.stages) : false;
+  return (
+    deal: Pick<Deal, "stage" | "close_date" | "value" | "probability" | "id" | "position">,
+  ) => (data ? isLate(deal, today, data.stages) : false);
 }
 
 export function StatusPill({ status }: { status: string }) {

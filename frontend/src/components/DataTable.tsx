@@ -1,6 +1,11 @@
 import {
-  flexRender, getCoreRowModel, getFilteredRowModel, getSortedRowModel, useReactTable,
-  type ColumnDef, type SortingState,
+  flexRender,
+  getCoreRowModel,
+  getFilteredRowModel,
+  getSortedRowModel,
+  useReactTable,
+  type ColumnDef,
+  type SortingState,
 } from "@tanstack/react-table";
 import { useId, useMemo, useState, type ReactNode } from "react";
 import { compareValues, rowMatches, type Cell } from "../lib/table";
@@ -41,8 +46,21 @@ interface Props<T> {
 }
 
 export function DataTable<T>({
-  columns, rows, rowKey, defaultCompare, label, noun, onAdd, addLabel, onEdit, onDelete, toolbar,
-  searchable = true, rowFilter, emptyHint, rowLabel,
+  columns,
+  rows,
+  rowKey,
+  defaultCompare,
+  label,
+  noun,
+  onAdd,
+  addLabel,
+  onEdit,
+  onDelete,
+  toolbar,
+  searchable = true,
+  rowFilter,
+  emptyHint,
+  rowLabel,
 }: Props<T>) {
   const [sorting, setSorting] = useState<SortingState>([]);
   const [query, setQuery] = useState("");
@@ -55,24 +73,31 @@ export function DataTable<T>({
 
   const searchColumns = columns.filter((c) => c.search !== false);
   const defs = useMemo<ColumnDef<T>[]>(
-    () => columns.map((c) => ({
-      id: c.id,
-      header: c.header,
-      accessorFn: (row) => (c.sortValue ?? c.value)(row) ?? "",
-      sortingFn: (a, b, id) => compareValues(a.getValue(id) as Cell, b.getValue(id) as Cell),
-      sortUndefined: "last" as const,
-      cell: (ctx) => (c.cell ? c.cell(ctx.row.original) : (ctx.getValue() as ReactNode)),
-    })),
+    () =>
+      columns.map((c) => ({
+        id: c.id,
+        header: c.header,
+        accessorFn: (row) => (c.sortValue ?? c.value)(row) ?? "",
+        sortingFn: (a, b, id) => compareValues(a.getValue(id) as Cell, b.getValue(id) as Cell),
+        sortUndefined: "last" as const,
+        cell: (ctx) => (c.cell ? c.cell(ctx.row.original) : (ctx.getValue() as ReactNode)),
+      })),
     [columns],
   );
 
+  // Only matters if React Compiler is adopted: it would skip memoizing this component.
+  // eslint-disable-next-line react-hooks/incompatible-library
   const table = useReactTable({
     data,
     columns: defs,
     state: { sorting, globalFilter: query },
     onSortingChange: setSorting,
     onGlobalFilterChange: setQuery,
-    globalFilterFn: (row, _id, filter) => rowMatches(searchColumns.map((c) => c.value(row.original)), String(filter)),
+    globalFilterFn: (row, _id, filter) =>
+      rowMatches(
+        searchColumns.map((c) => c.value(row.original)),
+        String(filter),
+      ),
     getCoreRowModel: getCoreRowModel(),
     getSortedRowModel: getSortedRowModel(),
     getFilteredRowModel: getFilteredRowModel(),
@@ -88,11 +113,20 @@ export function DataTable<T>({
       <div className="mb-3 flex flex-wrap items-center gap-3">
         {searchable ? (
           <div className="relative w-full max-w-xs">
-            <label htmlFor={searchId} className="sr-only">Search {label}</label>
-            <Icon name="search" className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-muted" />
+            <label htmlFor={searchId} className="sr-only">
+              Search {label}
+            </label>
+            <Icon
+              name="search"
+              className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-muted"
+            />
             <input
-              id={searchId} type="search" value={query} onChange={(e) => setQuery(e.target.value)}
-              placeholder={`Search ${label}`} className="field-input pl-9"
+              id={searchId}
+              type="search"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder={`Search ${label}`}
+              className="field-input pl-9"
             />
           </div>
         ) : null}
@@ -114,39 +148,76 @@ export function DataTable<T>({
                   const dir = header.column.getIsSorted();
                   return (
                     <th
-                      key={header.id} scope="col"
-                      aria-sort={dir === "asc" ? "ascending" : dir === "desc" ? "descending" : "none"}
+                      key={header.id}
+                      scope="col"
+                      aria-sort={
+                        dir === "asc" ? "ascending" : dir === "desc" ? "descending" : "none"
+                      }
                       className={`px-4 py-2.5 font-medium text-muted ${col.align === "right" ? "text-right" : ""}`}
                     >
                       <button
-                        type="button" onClick={header.column.getToggleSortingHandler()}
+                        type="button"
+                        onClick={header.column.getToggleSortingHandler()}
                         className={`inline-flex items-center gap-1 hover:text-ink ${col.align === "right" ? "flex-row-reverse" : ""}`}
                       >
                         {flexRender(header.column.columnDef.header, header.getContext())}
-                        {dir ? <Icon name={dir === "asc" ? "up" : "down"} className="h-3.5 w-3.5 text-accent" /> : null}
+                        {dir ? (
+                          <Icon
+                            name={dir === "asc" ? "up" : "down"}
+                            className="h-3.5 w-3.5 text-accent"
+                          />
+                        ) : null}
                       </button>
                     </th>
                   );
                 })}
-                {hasActions ? <th scope="col" className="px-4 py-2.5"><span className="sr-only">Actions</span></th> : null}
+                {hasActions ? (
+                  <th scope="col" className="px-4 py-2.5">
+                    <span className="sr-only">Actions</span>
+                  </th>
+                ) : null}
               </tr>
             ))}
           </thead>
           <tbody>
             {visible.map((row) => (
-              <tr key={rowKey(row.original)} className="border-b border-hairline last:border-0 hover:bg-page/60">
+              <tr
+                key={rowKey(row.original)}
+                className="border-b border-hairline last:border-0 hover:bg-page/60"
+              >
                 {row.getVisibleCells().map((cell, i) => {
                   const col = columns[i];
                   return (
-                    <td key={cell.id} className={`px-4 py-2.5 align-middle ${col.align === "right" ? "whitespace-nowrap text-right" : ""} ${col.mono ? "font-mono text-[13px]" : ""}`}>
+                    <td
+                      key={cell.id}
+                      className={`px-4 py-2.5 align-middle ${col.align === "right" ? "whitespace-nowrap text-right" : ""} ${col.mono ? "font-mono text-[13px]" : ""}`}
+                    >
                       {flexRender(cell.column.columnDef.cell, cell.getContext())}
                     </td>
                   );
                 })}
                 {hasActions ? (
                   <td className="whitespace-nowrap px-4 py-2.5 text-right">
-                    {onEdit ? <button type="button" className="btn btn-secondary btn-small mr-1.5" onClick={() => onEdit(row.original)} aria-label={rowLabel ? `Edit ${rowLabel(row.original)}` : undefined}>Edit</button> : null}
-                    {onDelete ? <button type="button" className="btn btn-secondary btn-small text-error" onClick={() => onDelete(row.original)} aria-label={rowLabel ? `Delete ${rowLabel(row.original)}` : undefined}>Delete</button> : null}
+                    {onEdit ? (
+                      <button
+                        type="button"
+                        className="btn btn-secondary btn-small mr-1.5"
+                        onClick={() => onEdit(row.original)}
+                        aria-label={rowLabel ? `Edit ${rowLabel(row.original)}` : undefined}
+                      >
+                        Edit
+                      </button>
+                    ) : null}
+                    {onDelete ? (
+                      <button
+                        type="button"
+                        className="btn btn-secondary btn-small text-error"
+                        onClick={() => onDelete(row.original)}
+                        aria-label={rowLabel ? `Delete ${rowLabel(row.original)}` : undefined}
+                      >
+                        Delete
+                      </button>
+                    ) : null}
                   </td>
                 ) : null}
               </tr>
@@ -159,7 +230,11 @@ export function DataTable<T>({
               <>
                 <p className="font-serif text-xl italic text-muted">No {noun} yet.</p>
                 {emptyHint ? <p className="mt-1 text-sm text-muted">{emptyHint}</p> : null}
-                {onAdd ? <button type="button" className="btn btn-primary mt-3" onClick={onAdd}>{addLabel ?? "Add"}</button> : null}
+                {onAdd ? (
+                  <button type="button" className="btn btn-primary mt-3" onClick={onAdd}>
+                    {addLabel ?? "Add"}
+                  </button>
+                ) : null}
               </>
             ) : (
               <p className="text-muted">No {noun} match your search.</p>

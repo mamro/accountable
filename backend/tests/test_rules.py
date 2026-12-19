@@ -7,7 +7,14 @@ from .conftest import TODAY, make_deal, make_org, make_contact, stage_ids
 
 def test_stage_defaults_come_from_meta(client):
     stages = {s["id"]: s["probability"] for s in client.get("/api/meta").json()["stages"]}
-    assert stages == {"new": 10, "qualified": 25, "proposal": 50, "negotiation": 75, "won": 100, "lost": 0}
+    assert stages == {
+        "new": 10,
+        "qualified": 25,
+        "proposal": 50,
+        "negotiation": 75,
+        "won": 100,
+        "lost": 0,
+    }
 
 
 def test_new_deal_takes_stage_default_probability(empty):
@@ -36,7 +43,9 @@ def test_stage_change_resets_probability_and_logs_entry(empty):
 def test_hand_set_probability_wins_alongside_stage_change(empty):
     org = make_org(empty)
     deal = make_deal(empty, org)
-    r = empty.patch(f"/api/deals/{deal['id']}", json={"stage": "negotiation", "probability": 60}).json()
+    r = empty.patch(
+        f"/api/deals/{deal['id']}", json={"stage": "negotiation", "probability": 60}
+    ).json()
     assert r["stage"] == "negotiation" and r["probability"] == 60
 
 
@@ -51,7 +60,9 @@ def test_won_and_lost_set_close_date_to_today(empty):
 def test_hand_set_close_date_wins_on_won(empty):
     org = make_org(empty)
     deal = make_deal(empty, org, close="2026-09-01")
-    r = empty.patch(f"/api/deals/{deal['id']}", json={"stage": "won", "close_date": "2026-06-01"}).json()
+    r = empty.patch(
+        f"/api/deals/{deal['id']}", json={"stage": "won", "close_date": "2026-06-01"}
+    ).json()
     assert r["close_date"] == "2026-06-01"
 
 
@@ -80,7 +91,10 @@ def test_within_column_move_changes_nothing_but_position(empty):
 def test_move_across_stages_places_and_renumbers(empty):
     org = make_org(empty)
     a, b = make_deal(empty, org, "A"), make_deal(empty, org, "B")
-    x, y = make_deal(empty, org, "X", stage="qualified"), make_deal(empty, org, "Y", stage="qualified")
+    x, y = (
+        make_deal(empty, org, "X", stage="qualified"),
+        make_deal(empty, org, "Y", stage="qualified"),
+    )
     r = empty.post(f"/api/deals/{a['id']}/move", json={"stage": "qualified", "index": 1})
     assert r.status_code == 200
     assert stage_ids(empty, "qualified") == [x["id"], a["id"], y["id"]]
@@ -139,6 +153,14 @@ def test_expected_revenue(empty):
 def test_deal_contact_must_belong_to_same_organization(empty):
     a, b = make_org(empty, "A"), make_org(empty, "B")
     c = make_contact(empty, b)
-    r = empty.post("/api/deals", json={"name": "X", "organization_id": a, "contact_id": c,
-                                       "value": 1, "close_date": "2026-07-01"})
+    r = empty.post(
+        "/api/deals",
+        json={
+            "name": "X",
+            "organization_id": a,
+            "contact_id": c,
+            "value": 1,
+            "close_date": "2026-07-01",
+        },
+    )
     assert r.status_code == 422

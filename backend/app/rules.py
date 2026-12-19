@@ -3,19 +3,47 @@
 Everything that changes several rows at once lives here and runs inside the caller's
 transaction, so a failure leaves nothing half done.
 """
+
 from datetime import date
-from typing import Optional
+from typing import Optional, TypedDict
 
 from sqlalchemy import and_, delete, func, insert, or_, select, update
 from sqlalchemy.engine import Connection
 
 from .db import activities, contacts, deals, organizations
 
-STAGES = [
+
+class Stage(TypedDict):
+    id: str
+    label: str
+    probability: int
+    open: bool
+    order: int
+
+
+STAGES: list[Stage] = [
     {"id": "new", "label": "New", "probability": 10, "open": True, "order": 0},
-    {"id": "qualified", "label": "Qualified", "probability": 25, "open": True, "order": 1},
-    {"id": "proposal", "label": "Proposal", "probability": 50, "open": True, "order": 2},
-    {"id": "negotiation", "label": "Negotiation", "probability": 75, "open": True, "order": 3},
+    {
+        "id": "qualified",
+        "label": "Qualified",
+        "probability": 25,
+        "open": True,
+        "order": 1,
+    },
+    {
+        "id": "proposal",
+        "label": "Proposal",
+        "probability": 50,
+        "open": True,
+        "order": 2,
+    },
+    {
+        "id": "negotiation",
+        "label": "Negotiation",
+        "probability": 75,
+        "open": True,
+        "order": 3,
+    },
     {"id": "won", "label": "Won", "probability": 100, "open": False, "order": 4},
     {"id": "lost", "label": "Lost", "probability": 0, "open": False, "order": 5},
 ]
@@ -48,6 +76,7 @@ def expected_revenue(value: int, probability: int) -> float:
 
 # ---- positions --------------------------------------------------------------
 
+
 def column_ids(conn: Connection, stage: str, exclude: Optional[int] = None) -> list[int]:
     q = select(deals.c.id).where(deals.c.stage == stage).order_by(deals.c.position, deals.c.id)
     ids = [r[0] for r in conn.execute(q)]
@@ -78,17 +107,29 @@ def positions(conn: Connection, stages: list[str]) -> dict[int, tuple[str, int]]
 
 # ---- stage changes ----------------------------------------------------------
 
+
 def log_stage_change(conn: Connection, deal_id: int, old: str, new: str, now: str) -> None:
-    conn.execute(insert(activities).values(
-        type="stage_change", contact_id=None, deal_id=deal_id,
-        description=f"Moved from {stage_label(old)} to {stage_label(new)}",
-        occurred_at=now, follow_up_date=None, done=False,
-    ))
+    conn.execute(
+        insert(activities).values(
+            type="stage_change",
+            contact_id=None,
+            deal_id=deal_id,
+            description=f"Moved from {stage_label(old)} to {stage_label(new)}",
+            occurred_at=now,
+            follow_up_date=None,
+            done=False,
+        )
+    )
 
 
 def apply_stage_change(
-    conn: Connection, deal, new_stage: str, today: date, now: str,
-    probability: Optional[int] = None, close_date: Optional[str] = None,
+    conn: Connection,
+    deal,
+    new_stage: str,
+    today: date,
+    now: str,
+    probability: Optional[int] = None,
+    close_date: Optional[str] = None,
     index: Optional[int] = None,
 ) -> None:
     """The four rules for a deal that changes stage. `probability` and `close_date` are
@@ -108,20 +149,29 @@ def apply_stage_change(
 
 # ---- delete plans: preview and delete share these -------------------------------
 
+
 def _ids(conn: Connection, q) -> list[int]:
     return [r[0] for r in conn.execute(q)]
 
 
 def plan_delete_deal(conn: Connection, deal_id: int) -> dict:
-    return {"deals": [deal_id],
-            "activities": _ids(conn, select(activities.c.id).where(activities.c.deal_id == deal_id))}
+    return {
+        "deals": [deal_id],
+        "activities": _ids(conn, select(activities.c.id).where(activities.c.deal_id == deal_id)),
+    }
 
 
 def plan_delete_contact(conn: Connection, contact_id: int) -> dict:
     mine = activities.c.contact_id == contact_id
     return {
-        "activities": _ids(conn, select(activities.c.id).where(and_(mine, activities.c.deal_id.is_(None)))),
-        "unlink_activities": _ids(conn, select(activities.c.id).where(and_(mine, activities.c.deal_id.is_not(None)))),
+        "activities": _ids(
+            conn,
+            select(activities.c.id).where(and_(mine, activities.c.deal_id.is_(None))),
+        ),
+        "unlink_activities": _ids(
+            conn,
+            select(activities.c.id).where(and_(mine, activities.c.deal_id.is_not(None))),
+        ),
         "unlink_deals": _ids(conn, select(deals.c.id).where(deals.c.contact_id == contact_id)),
     }
 
@@ -159,15 +209,23 @@ def delete_contact(conn: Connection, contact_id: int) -> None:
     plan = plan_delete_contact(conn, contact_id)
     _remove(conn, activities, plan["activities"])
     if plan["unlink_activities"]:
-        conn.execute(update(activities).where(activities.c.id.in_(plan["unlink_activities"])).values(contact_id=None))
+        conn.execute(
+            update(activities)
+            .where(activities.c.id.in_(plan["unlink_activities"]))
+            .values(contact_id=None)
+        )
     if plan["unlink_deals"]:
-        conn.execute(update(deals).where(deals.c.id.in_(plan["unlink_deals"])).values(contact_id=None))
+        conn.execute(
+            update(deals).where(deals.c.id.in_(plan["unlink_deals"])).values(contact_id=None)
+        )
     conn.execute(delete(contacts).where(contacts.c.id == contact_id))
 
 
 def delete_organization(conn: Connection, org_id: int) -> None:
     plan = plan_delete_organization(conn, org_id)
-    stages = {r[0] for r in conn.execute(select(deals.c.stage).where(deals.c.organization_id == org_id))}
+    stages = {
+        r[0] for r in conn.execute(select(deals.c.stage).where(deals.c.organization_id == org_id))
+    }
     _remove(conn, activities, plan["activities"])
     _remove(conn, deals, plan["deals"])
     _remove(conn, contacts, plan["contacts"])
@@ -177,4 +235,6 @@ def delete_organization(conn: Connection, org_id: int) -> None:
 
 
 def count_deals_with_contact(conn: Connection, contact_id: int) -> int:
-    return conn.execute(select(func.count()).select_from(deals).where(deals.c.contact_id == contact_id)).scalar_one()
+    return conn.execute(
+        select(func.count()).select_from(deals).where(deals.c.contact_id == contact_id)
+    ).scalar_one()

@@ -1,9 +1,23 @@
 import {
-  DndContext, DragOverlay, KeyboardSensor, PointerSensor, closestCorners, pointerWithin, useDroppable, useSensor, useSensors,
+  DndContext,
+  DragOverlay,
+  KeyboardSensor,
+  PointerSensor,
+  closestCorners,
+  pointerWithin,
+  useDroppable,
+  useSensor,
+  useSensors,
   type CollisionDetection,
-  type DragEndEvent, type DragStartEvent,
+  type DragEndEvent,
+  type DragStartEvent,
 } from "@dnd-kit/core";
-import { SortableContext, sortableKeyboardCoordinates, useSortable, type SortingStrategy } from "@dnd-kit/sortable";
+import {
+  SortableContext,
+  sortableKeyboardCoordinates,
+  useSortable,
+  type SortingStrategy,
+} from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
@@ -33,7 +47,13 @@ function CardBody({ deal, late }: { deal: Deal; late: boolean }) {
   return (
     <>
       <div className="flex items-start justify-between gap-2">
-        <Link to={`/deals/${deal.id}`} className="link font-semibold leading-snug" onPointerDown={(e) => e.stopPropagation()}>{deal.name}</Link>
+        <Link
+          to={`/deals/${deal.id}`}
+          className="link font-semibold leading-snug"
+          onPointerDown={(e) => e.stopPropagation()}
+        >
+          {deal.name}
+        </Link>
         {late ? <LatePill /> : null}
       </div>
       <div className="mt-0.5 text-[13px] text-muted">{deal.organization_name}</div>
@@ -41,18 +61,30 @@ function CardBody({ deal, late }: { deal: Deal; late: boolean }) {
         <Money value={deal.value} compact className="font-mono text-ink" />
         <span className="font-mono text-muted">{formatPercent(deal.probability)}</span>
       </div>
-      <div className={`mt-0.5 text-[13px] ${late ? "font-medium text-error" : "text-muted"}`}>{isOpenDeal ? "Closes" : "Closed"} {formatDate(deal.close_date)}</div>
+      <div className={`mt-0.5 text-[13px] ${late ? "font-medium text-error" : "text-muted"}`}>
+        {isOpenDeal ? "Closes" : "Closed"} {formatDate(deal.close_date)}
+      </div>
     </>
   );
 }
 
 function DealCard({ deal, late }: { deal: Deal; late: boolean }) {
-  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: deal.id });
+  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
+    id: deal.id,
+  });
   return (
     <li
-      ref={setNodeRef} {...attributes} {...listeners}
-      style={{ transform: CSS.Transform.toString(transform), transition, opacity: isDragging ? 0.4 : 1 }}
-      data-testid="deal-card" data-deal-id={deal.id} data-late={late}
+      ref={setNodeRef}
+      {...attributes}
+      {...listeners}
+      style={{
+        transform: CSS.Transform.toString(transform),
+        transition,
+        opacity: isDragging ? 0.4 : 1,
+      }}
+      data-testid="deal-card"
+      data-deal-id={deal.id}
+      data-late={late}
       aria-label={`${deal.name}, ${deal.organization_name}`}
       className={`panel cursor-grab list-none px-3 py-2.5 active:cursor-grabbing ${late ? "!border-error ring-1 ring-error" : ""}`}
     >
@@ -61,27 +93,50 @@ function DealCard({ deal, late }: { deal: Deal; late: boolean }) {
   );
 }
 
-function Column({ stage, deals, allDeals, onAdd }: { stage: Stage; deals: Deal[]; allDeals: Deal[]; onAdd: () => void }) {
+function Column({
+  stage,
+  deals,
+  allDeals,
+  onAdd,
+}: {
+  stage: Stage;
+  deals: Deal[];
+  allDeals: Deal[];
+  onAdd: () => void;
+}) {
   const { setNodeRef, isOver } = useDroppable({ id: `col:${stage.id}` });
   const isLate = useIsLate();
   const totals = columnTotals(allDeals, stage.id);
   return (
-    <section aria-label={stage.label} data-stage={stage.id} data-testid={`column-${stage.id}`} className="flex min-w-[220px] flex-col">
+    <section
+      aria-label={stage.label}
+      data-stage={stage.id}
+      data-testid={`column-${stage.id}`}
+      className="flex min-w-[220px] flex-col"
+    >
       <header className="panel mb-2.5 px-3 py-2.5">
         <div className="flex items-baseline justify-between">
           <h2 className="text-base">{stage.label}</h2>
-          <span className="font-mono text-sm text-muted" data-testid="column-count">{totals.count}</span>
+          <span className="font-mono text-sm text-muted" data-testid="column-count">
+            {totals.count}
+          </span>
         </div>
         <Money value={totals.value} className="block font-mono text-[13px] text-ink" />
-        <div className="text-xs text-muted">Expected <Money value={totals.expected} className="font-mono" /></div>
-        <button type="button" className="link mt-1 text-[13px] font-semibold" onClick={onAdd}>+ Add deal</button>
+        <div className="text-xs text-muted">
+          Expected <Money value={totals.expected} className="font-mono" />
+        </div>
+        <button type="button" className="link mt-1 text-[13px] font-semibold" onClick={onAdd}>
+          + Add deal
+        </button>
       </header>
       <SortableContext items={deals.map((d) => d.id)} strategy={noShift}>
         <ul
           ref={setNodeRef}
           className={`min-h-24 flex-1 space-y-2 rounded-xl p-1 ${isOver ? "bg-accent-tint outline-dashed outline-1 outline-accent-pale" : ""}`}
         >
-          {deals.map((d) => <DealCard key={d.id} deal={d} late={isLate(d)} />)}
+          {deals.map((d) => (
+            <DealCard key={d.id} deal={d} late={isLate(d)} />
+          ))}
         </ul>
       </SortableContext>
     </section>
@@ -98,7 +153,9 @@ export function PipelinePage() {
   const isLate = useIsLate();
   const pointer = useRef<{ x: number; y: number } | undefined>(undefined);
   useEffect(() => {
-    const track = (e: PointerEvent) => { pointer.current = { x: e.clientX, y: e.clientY }; };
+    const track = (e: PointerEvent) => {
+      pointer.current = { x: e.clientX, y: e.clientY };
+    };
     window.addEventListener("pointermove", track, true);
     return () => window.removeEventListener("pointermove", track, true);
   }, []);
@@ -108,8 +165,11 @@ export function PipelinePage() {
     useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
   );
 
-  const stages = meta.data?.stages ?? [];
-  const columns = useMemo(() => Object.fromEntries(stages.map((s) => [s.id, columnDeals(deals ?? [], s.id)])), [stages, deals]);
+  const stages = useMemo(() => meta.data?.stages ?? [], [meta.data]);
+  const columns = useMemo(
+    () => Object.fromEntries(stages.map((s) => [s.id, columnDeals(deals ?? [], s.id)])),
+    [stages, deals],
+  );
   const open = useMemo(() => openTotals(deals ?? [], stages), [deals, stages]);
 
   if (error) return <LoadError message={error.message} />;
@@ -136,7 +196,10 @@ export function PipelinePage() {
       stage = columnEl.dataset.stage;
       const middles = [...columnEl.querySelectorAll<HTMLElement>("[data-deal-id]")]
         .filter((el) => Number(el.dataset.dealId) !== dealId)
-        .map((el) => { const r = el.getBoundingClientRect(); return r.top + r.height / 2; });
+        .map((el) => {
+          const r = el.getBoundingClientRect();
+          return r.top + r.height / 2;
+        });
       index = dropIndex(middles, y);
     } else {
       // Keyboard: the library has moved the card over another card or a column.
@@ -152,7 +215,8 @@ export function PipelinePage() {
         index = columns[stage].findIndex((d) => d.id === target.id);
       }
     }
-    if (moving.stage === stage && columns[stage].findIndex((d) => d.id === dealId) === index) return;
+    if (moving.stage === stage && columns[stage].findIndex((d) => d.id === dealId) === index)
+      return;
     setMoveError(undefined);
     move.mutate({ id: dealId, stage, index });
   };
@@ -160,7 +224,10 @@ export function PipelinePage() {
   return (
     <>
       <PageTitle>Pipeline</PageTitle>
-      <div className="panel mb-4 grid grid-cols-3 divide-x divide-hairline py-3.5" aria-label="Open pipeline totals">
+      <div
+        className="panel mb-4 grid grid-cols-3 divide-x divide-hairline py-3.5"
+        aria-label="Open pipeline totals"
+      >
         {[
           ["Open value", <Money key="v" value={open.value} />, "open-value"],
           ["Expected revenue", <Money key="e" value={open.expected} />, "open-expected"],
@@ -168,23 +235,46 @@ export function PipelinePage() {
         ].map(([label, value, testid]) => (
           <div key={String(label)} className="px-5">
             <div className="text-[13px] text-muted">{label}</div>
-            <div className="font-mono text-2xl font-medium text-ink" data-testid={String(testid)}>{value}</div>
+            <div className="font-mono text-2xl font-medium text-ink" data-testid={String(testid)}>
+              {value}
+            </div>
           </div>
         ))}
       </div>
 
       {moveError ? (
-        <p role="alert" className="mb-3 flex items-center gap-2 rounded-lg border border-error bg-white px-3 py-2 text-error">
+        <p
+          role="alert"
+          className="mb-3 flex items-center gap-2 rounded-lg border border-error bg-white px-3 py-2 text-error"
+        >
           <Icon name="arrow" className="h-4 w-4" /> {moveError} The card is back where it was.
         </p>
       ) : null}
 
-      <DndContext sensors={sensors} collisionDetection={collisionDetection} onDragStart={(e: DragStartEvent) => setActiveId(Number(e.active.id))} onDragEnd={onDragEnd} onDragCancel={() => setActiveId(undefined)}>
+      <DndContext
+        sensors={sensors}
+        collisionDetection={collisionDetection}
+        onDragStart={(e: DragStartEvent) => setActiveId(Number(e.active.id))}
+        onDragEnd={onDragEnd}
+        onDragCancel={() => setActiveId(undefined)}
+      >
         <div className="grid grid-cols-[repeat(6,minmax(220px,1fr))] gap-3 overflow-x-auto pb-4">
-          {stages.map((s) => <Column key={s.id} stage={s} deals={columns[s.id]} allDeals={deals} onAdd={() => setAddStage(s.id)} />)}
+          {stages.map((s) => (
+            <Column
+              key={s.id}
+              stage={s}
+              deals={columns[s.id]}
+              allDeals={deals}
+              onAdd={() => setAddStage(s.id)}
+            />
+          ))}
         </div>
         <DragOverlay>
-          {active ? <div className="panel cursor-grabbing px-3 py-2.5 shadow-lg"><CardBody deal={active} late={isLate(active)} /></div> : null}
+          {active ? (
+            <div className="panel cursor-grabbing px-3 py-2.5 shadow-lg">
+              <CardBody deal={active} late={isLate(active)} />
+            </div>
+          ) : null}
         </DragOverlay>
       </DndContext>
 

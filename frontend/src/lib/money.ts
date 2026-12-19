@@ -8,7 +8,10 @@ export interface MoneyParts {
 export function moneyParts(value: number, opts: { compact?: boolean } = {}): MoneyParts {
   const rounded = Math.round(value);
   if (!opts.compact || Math.abs(rounded) < 1000) {
-    return { amount: `${rounded < 0 ? "-" : ""}$${Math.abs(rounded).toLocaleString("en-US")}`, currency: "USD" };
+    return {
+      amount: `${rounded < 0 ? "-" : ""}$${Math.abs(rounded).toLocaleString("en-US")}`,
+      currency: "USD",
+    };
   }
   const abs = Math.abs(rounded);
   const [divisor, suffix] = abs >= 999_950 ? [1_000_000, "M"] : [1000, "K"];

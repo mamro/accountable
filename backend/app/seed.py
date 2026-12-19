@@ -2,6 +2,7 @@
 
 `npm run seed` runs this file: it wipes the database and loads the sample data again.
 """
+
 import calendar
 from datetime import date, datetime, timedelta, timezone
 
@@ -9,20 +10,74 @@ from sqlalchemy import insert
 from sqlalchemy.engine import Connection
 
 from . import clock
-from .db import activities, contacts, deals, make_engine, metadata, organizations, resolve_db_path
+from .db import (
+    activities,
+    contacts,
+    deals,
+    insert_id,
+    make_engine,
+    metadata,
+    organizations,
+    resolve_db_path,
+)
 from .rules import default_probability, stage_label
 
 ORGS = [
-    ("Northwind Logistics", "northwindlogistics.com", "Logistics", "Regional freight and warehousing. Runs 40 trucks out of two depots."),
-    ("Brightleaf Software", "brightleaf.io", "Software", "Mid-size SaaS company. Long-standing customer, renews every year in autumn."),
-    ("Harbor Health Partners", "harborhealth.org", "Healthcare", "Group of six outpatient clinics. Buying decisions go through procurement."),
-    ("Copperline Retail Group", "copperlineretail.com", "Retail", "Twelve home goods stores. Wants better loyalty and stock tools."),
-    ("Ironbridge Construction", "ironbridgebuild.com", "Construction", "Commercial builder with sites across three counties."),
-    ("Lumen Learning Academy", "lumenacademy.edu", "Education", "Private school network. Budgets are set each spring."),
-    ("Saltmarsh Foods", "saltmarshfoods.com", "Food and drink", "Packaged food maker. Quality and traceability are the main concerns."),
-    ("Tidewater Energy", "tidewaterenergy.com", "Energy", "Regional power and grid operator. Large contracts, slow sign-off."),
+    (
+        "Northwind Logistics",
+        "northwindlogistics.com",
+        "Logistics",
+        "Regional freight and warehousing. Runs 40 trucks out of two depots.",
+    ),
+    (
+        "Brightleaf Software",
+        "brightleaf.io",
+        "Software",
+        "Mid-size SaaS company. Long-standing customer, renews every year in autumn.",
+    ),
+    (
+        "Harbor Health Partners",
+        "harborhealth.org",
+        "Healthcare",
+        "Group of six outpatient clinics. Buying decisions go through procurement.",
+    ),
+    (
+        "Copperline Retail Group",
+        "copperlineretail.com",
+        "Retail",
+        "Twelve home goods stores. Wants better loyalty and stock tools.",
+    ),
+    (
+        "Ironbridge Construction",
+        "ironbridgebuild.com",
+        "Construction",
+        "Commercial builder with sites across three counties.",
+    ),
+    (
+        "Lumen Learning Academy",
+        "lumenacademy.edu",
+        "Education",
+        "Private school network. Budgets are set each spring.",
+    ),
+    (
+        "Saltmarsh Foods",
+        "saltmarshfoods.com",
+        "Food and drink",
+        "Packaged food maker. Quality and traceability are the main concerns.",
+    ),
+    (
+        "Tidewater Energy",
+        "tidewaterenergy.com",
+        "Energy",
+        "Regional power and grid operator. Large contracts, slow sign-off.",
+    ),
     ("Fernhill Dental Group", "fernhilldental.com", "Healthcare", None),
-    ("Quarry Lane Studios", "quarrylane.studio", "Design", "Small creative studio. Quick decisions, small budgets."),
+    (
+        "Quarry Lane Studios",
+        "quarrylane.studio",
+        "Design",
+        "Small creative studio. Quick decisions, small budgets.",
+    ),
 ]
 
 # (org index, first, last, job title, status)
@@ -132,10 +187,21 @@ FOLLOW_UP_TEXT = [
     "Follow up on the contract review.",
 ]
 # (days from today, done)
-FOLLOW_UPS = [(-2, False), (-5, False), (-9, False), (-16, False),
-              (1, False), (2, False), (4, False), (6, False),
-              (12, False), (25, False),
-              (-6, True), (-1, True), (3, True)]
+FOLLOW_UPS = [
+    (-2, False),
+    (-5, False),
+    (-9, False),
+    (-16, False),
+    (1, False),
+    (2, False),
+    (4, False),
+    (6, False),
+    (12, False),
+    (25, False),
+    (-6, True),
+    (-1, True),
+    (3, True),
+]
 
 
 def _month_date(today: date, months_back: int, day: int) -> date:
@@ -149,113 +215,220 @@ def _month_date(today: date, months_back: int, day: int) -> date:
 
 
 def _stamp(day: date, hour: int) -> str:
-    return datetime(day.year, day.month, day.day, hour, 0, 0, tzinfo=timezone.utc).strftime(clock.TS_FORMAT)
+    return datetime(day.year, day.month, day.day, hour, 0, 0, tzinfo=timezone.utc).strftime(
+        clock.TS_FORMAT
+    )
 
 
 def load_seed(conn: Connection, today: date) -> dict:
     created = _stamp(today - timedelta(days=120), 9)
-    org_ids = []
-    for name, website, industry, notes in ORGS:
-        org_ids.append(conn.execute(insert(organizations).values(
-            name=name, website=website, industry=industry, notes=notes, created_at=created,
-        )).inserted_primary_key[0])
+    org_ids = _insert_organizations(conn, created)
+    contact_ids = _insert_contacts(conn, org_ids, created)
+    specs = _deal_specs(today)
+    deal_ids = _insert_deals(conn, specs, org_ids, contact_ids)
+    rows = _stage_change_rows(specs, deal_ids, today)
+    rows += _note_call_email_rows(specs, contact_ids, deal_ids, today)
+    conn.execute(insert(activities), rows)
+    return {
+        "organizations": len(org_ids),
+        "contacts": len(contact_ids),
+        "deals": len(deal_ids),
+        "activities": len(rows),
+    }
 
-    contact_ids, contact_org = [], []
+
+def _insert_organizations(conn: Connection, created: str) -> list[int]:
+    return [
+        insert_id(
+            conn,
+            insert(organizations).values(
+                name=name, website=website, industry=industry, notes=notes, created_at=created
+            ),
+        )
+        for name, website, industry, notes in ORGS
+    ]
+
+
+def _insert_contacts(conn: Connection, org_ids: list[int], created: str) -> list[int]:
+    contact_ids: list[int] = []
     for org, first, last, title, status in CONTACTS:
         slug = f"{first}.{last}".lower()
         domain = ORGS[org][1]
-        contact_ids.append(conn.execute(insert(contacts).values(
-            organization_id=org_ids[org], first_name=first, last_name=last,
-            email=f"{slug}@{domain}", phone=f"+1 555 01{len(contact_ids) + 10:02d} {3000 + len(contact_ids) * 37}",
-            job_title=title, status=status, created_at=created,
-        )).inserted_primary_key[0])
-        contact_org.append(org)
+        contact_ids.append(
+            insert_id(
+                conn,
+                insert(contacts).values(
+                    organization_id=org_ids[org],
+                    first_name=first,
+                    last_name=last,
+                    email=f"{slug}@{domain}",
+                    phone=f"+1 555 01{len(contact_ids) + 10:02d} {3000 + len(contact_ids) * 37}",
+                    job_title=title,
+                    status=status,
+                    created_at=created,
+                ),
+            )
+        )
+    return contact_ids
 
-    # Build the full deal list: (name, org, contact, stage, value, close, probability)
+
+def _deal_specs(today: date) -> list[tuple]:
+    """Every deal as (name, org, contact, stage, value, close, probability)."""
     specs = []
     for name, org, contact, stage, value, offset, hand in OPEN_DEALS:
-        specs.append((name, org, contact, stage, value, today + timedelta(days=offset),
-                      hand if hand is not None else default_probability(stage)))
+        probability = hand if hand is not None else default_probability(stage)
+        specs.append(
+            (name, org, contact, stage, value, today + timedelta(days=offset), probability)
+        )
     for name, org, contact, value, back, day in WON_DEALS:
         specs.append((name, org, contact, "won", value, _month_date(today, back, day), 100))
     for name, org, contact, value, ago in LOST_DEALS:
         specs.append((name, org, contact, "lost", value, today - timedelta(days=ago), 0))
+    return specs
 
+
+def _insert_deals(
+    conn: Connection, specs: list[tuple], org_ids: list[int], contact_ids: list[int]
+) -> list[int]:
     next_position: dict[str, int] = {}
     deal_ids = []
     for name, org, contact, stage, value, close, prob in specs:
         pos = next_position.get(stage, 0)
         next_position[stage] = pos + 1
-        deal_ids.append(conn.execute(insert(deals).values(
-            name=name, organization_id=org_ids[org], contact_id=contact_ids[contact], stage=stage,
-            value=value, probability=prob, close_date=close.isoformat(), position=pos,
-            created_at=_stamp(close - timedelta(days=60), 10),
-        )).inserted_primary_key[0])
+        deal_ids.append(
+            insert_id(
+                conn,
+                insert(deals).values(
+                    name=name,
+                    organization_id=org_ids[org],
+                    contact_id=contact_ids[contact],
+                    stage=stage,
+                    value=value,
+                    probability=prob,
+                    close_date=close.isoformat(),
+                    position=pos,
+                    created_at=_stamp(close - timedelta(days=60), 10),
+                ),
+            )
+        )
+    return deal_ids
 
-    rows = []
-    # Stage-change entries: one for each Won, Lost and Negotiation deal.
+
+def _stage_change_rows(specs: list[tuple], deal_ids: list[int], today: date) -> list[dict]:
+    """One stage-change entry for each Won, Lost and Negotiation deal."""
     came_from = {"won": "negotiation", "lost": "proposal", "negotiation": "proposal"}
     negotiation_days = [4, 11, 19, 30]
-    neg_i = 0
-    for i, (name, org, contact, stage, value, close, prob) in enumerate(specs):
+    negotiation_seen = 0
+    rows = []
+    for i, (_name, _org, _contact, stage, _value, close, _prob) in enumerate(specs):
         if stage not in came_from:
             continue
         if stage == "negotiation":
-            when = today - timedelta(days=negotiation_days[neg_i])
-            neg_i += 1
+            when = today - timedelta(days=negotiation_days[negotiation_seen])
+            negotiation_seen += 1
         else:
-            when = min(close, today - timedelta(days=1))  # never stamp an activity at or after "now"
-        rows.append(dict(
-            type="stage_change", contact_id=None, deal_id=deal_ids[i],
-            description=f"Moved from {stage_label(came_from[stage])} to {stage_label(stage)}",
-            occurred_at=_stamp(when, 15), follow_up_date=None, done=False))
+            when = min(close, today - timedelta(days=1))  # never stamp at or after "now"
+        rows.append(
+            dict(
+                type="stage_change",
+                contact_id=None,
+                deal_id=deal_ids[i],
+                description=f"Moved from {stage_label(came_from[stage])} to {stage_label(stage)}",
+                occurred_at=_stamp(when, 15),
+                follow_up_date=None,
+                done=False,
+            )
+        )
+    return rows
 
-    # Notes, calls and emails: one per contact, plus one per recently active deal.
-    pools = {"note": NOTES, "call": CALLS, "email": EMAILS}
-    kinds = ["call", "email", "note"]
-    contact_only, deal_linked = [], []
+
+ACTIVITY_POOLS = {"note": NOTES, "call": CALLS, "email": EMAILS}
+ACTIVITY_KINDS = ["call", "email", "note"]
+
+
+def _note_call_email_rows(
+    specs: list[tuple], contact_ids: list[int], deal_ids: list[int], today: date
+) -> list[dict]:
+    """One entry for each contact, plus one for each recently active deal."""
+    contact_only = _contact_only_items(contact_ids)
+    deal_linked = _deal_linked_items(specs, contact_ids, deal_ids, today)
+    _add_follow_ups(contact_only, deal_linked, today)
+
+    rows = []
+    for n, item in enumerate(contact_only + deal_linked):
+        description = item["description"]
+        if item.get("follow_up"):
+            description = FOLLOW_UP_TEXT[n % len(FOLLOW_UP_TEXT)]
+        rows.append(
+            dict(
+                type=item["type"],
+                contact_id=item["contact_id"],
+                deal_id=item["deal_id"],
+                description=description,
+                occurred_at=_stamp(today - timedelta(days=item["days_ago"]), 9 + n % 8),
+                follow_up_date=item.get("follow_up"),
+                done=item.get("done", False),
+            )
+        )
+    return rows
+
+
+def _contact_only_items(contact_ids: list[int]) -> list[dict]:
+    items = []
     for ci in range(len(CONTACTS)):
-        kind = kinds[ci % 3]
-        contact_only.append(dict(
-            type=kind, contact_id=contact_ids[ci], deal_id=None,
-            description=pools[kind][(ci * 2) % len(pools[kind])],
-            days_ago=3 + (ci * 7) % 85))
+        kind = ACTIVITY_KINDS[ci % 3]
+        pool = ACTIVITY_POOLS[kind]
+        items.append(
+            dict(
+                type=kind,
+                contact_id=contact_ids[ci],
+                deal_id=None,
+                description=pool[(ci * 2) % len(pool)],
+                days_ago=3 + (ci * 7) % 85,
+            )
+        )
+    return items
+
+
+def _recently_active_deals(specs: list[tuple], today: date) -> list[int]:
+    """Every open deal, and the won or lost deals that closed recently."""
     active = list(range(len(OPEN_DEALS)))
-    for i, spec in enumerate(specs):
-        if i < len(OPEN_DEALS):
-            continue
-        close = spec[5]
-        if spec[3] == "won" and (today - close).days <= 90 or spec[3] == "lost" and (today - close).days <= 60:
+    for i in range(len(OPEN_DEALS), len(specs)):
+        stage, close = specs[i][3], specs[i][5]
+        age = (today - close).days
+        if (stage == "won" and age <= 90) or (stage == "lost" and age <= 60):
             active.append(i)
-    for n, i in enumerate(active):
-        kind = kinds[(n + 1) % 3]
-        close = specs[i][5]
+    return active
+
+
+def _deal_linked_items(
+    specs: list[tuple], contact_ids: list[int], deal_ids: list[int], today: date
+) -> list[dict]:
+    items = []
+    for n, i in enumerate(_recently_active_deals(specs, today)):
+        kind = ACTIVITY_KINDS[(n + 1) % 3]
+        pool = ACTIVITY_POOLS[kind]
         days_ago = 2 + (n * 11) % 60
         if i >= len(OPEN_DEALS):
-            days_ago = (today - close).days + 2 + n % 5
-        deal_linked.append(dict(
-            type=kind, contact_id=contact_ids[specs[i][2]], deal_id=deal_ids[i],
-            description=pools[kind][(n * 3 + 1) % len(pools[kind])], days_ago=days_ago))
+            days_ago = (today - specs[i][5]).days + 2 + n % 5
+        items.append(
+            dict(
+                type=kind,
+                contact_id=contact_ids[specs[i][2]],
+                deal_id=deal_ids[i],
+                description=pool[(n * 3 + 1) % len(pool)],
+                days_ago=days_ago,
+            )
+        )
+    return items
 
+
+def _add_follow_ups(contact_only: list[dict], deal_linked: list[dict], today: date) -> None:
     followable = deal_linked[::2][:7] + contact_only[::4][:6]
     for (offset, done), item in zip(FOLLOW_UPS, followable):
         item["follow_up"] = (today + timedelta(days=offset)).isoformat()
         item["done"] = done
         item["days_ago"] = max(item["days_ago"], -offset + 3)
-
-    for n, item in enumerate(contact_only + deal_linked):
-        description = item["description"]
-        if item.get("follow_up"):
-            description = FOLLOW_UP_TEXT[n % len(FOLLOW_UP_TEXT)]
-        rows.append(dict(
-            type=item["type"], contact_id=item["contact_id"], deal_id=item["deal_id"],
-            description=description,
-            occurred_at=_stamp(today - timedelta(days=item["days_ago"]), 9 + n % 8),
-            follow_up_date=item.get("follow_up"), done=item.get("done", False)))
-
-    conn.execute(insert(activities), rows)
-    return {"organizations": len(org_ids), "contacts": len(contact_ids),
-            "deals": len(deal_ids), "activities": len(rows)}
 
 
 def reset_database(path=None, today: date | None = None) -> dict:

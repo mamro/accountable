@@ -3,7 +3,7 @@ from sqlalchemy import insert, select, update
 from sqlalchemy.engine import Connection
 
 from .. import clock, queries, rules
-from ..db import contacts, organizations
+from ..db import contacts, insert_id, organizations
 from ..schemas import ContactCreate, ContactUpdate
 from .deps import get_conn
 
@@ -31,7 +31,7 @@ def list_all(conn: Connection = Depends(get_conn)):
 @router.post("/contacts", status_code=201)
 def create(body: ContactCreate, conn: Connection = Depends(get_conn)):
     _check_org(conn, body.organization_id)
-    new_id = conn.execute(insert(contacts).values(**body.model_dump(), created_at=clock.now())).inserted_primary_key[0]
+    new_id = insert_id(conn, insert(contacts).values(**body.model_dump(), created_at=clock.now()))
     return _detail(conn, new_id)
 
 
@@ -50,9 +50,13 @@ def edit(contact_id: int, body: ContactUpdate, conn: Connection = Depends(get_co
         n = rules.count_deals_with_contact(conn, contact_id)
         if n:
             noun = "deal" if n == 1 else "deals"
-            raise HTTPException(409, detail=(
-                f"{row.first_name} {row.last_name} is the main contact on {n} {noun} of "
-                f"{row.organization_name}. Change {'that deal' if n == 1 else 'those deals'} first."))
+            raise HTTPException(
+                409,
+                detail=(
+                    f"{row.first_name} {row.last_name} is the main contact on {n} {noun} of "
+                    f"{row.organization_name}. Change {'that deal' if n == 1 else 'those deals'} first."
+                ),
+            )
     if values:
         conn.execute(update(contacts).where(contacts.c.id == contact_id).values(**values))
     return _detail(conn, contact_id)

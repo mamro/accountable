@@ -35,7 +35,9 @@ test("each record's page links to the records it is tied to", async ({ page }) =
   await expect(page.getByRole("heading", { name: "Northwind Logistics", level: 1 })).toBeVisible();
 
   await page.getByRole("link", { name: "Warehouse routing upgrade" }).click();
-  await expect(page.getByRole("heading", { name: "Warehouse routing upgrade", level: 1 })).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "Warehouse routing upgrade", level: 1 }),
+  ).toBeVisible();
   await page.getByRole("link", { name: "Priya Raman" }).click();
   await expect(page.getByRole("link", { name: "Warehouse routing upgrade" }).first()).toBeVisible();
 

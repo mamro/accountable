@@ -1,4 +1,5 @@
 """Starts the API for the browser tests: a fresh database with the sample data, a fixed 'today'."""
+
 import os
 import sys
 from pathlib import Path
@@ -15,4 +16,9 @@ if __name__ == "__main__":
     if not keep:
         for suffix in ("", "-journal", "-wal", "-shm"):
             Path(str(db) + suffix).unlink(missing_ok=True)
-    uvicorn.run(create_app(db), host="127.0.0.1", port=int(os.environ.get("ACCOUNTABLE_API_PORT", "8101")), log_level="warning")
+    uvicorn.run(
+        create_app(db),
+        host="127.0.0.1",
+        port=int(os.environ.get("ACCOUNTABLE_API_PORT", "8101")),
+        log_level="warning",
+    )

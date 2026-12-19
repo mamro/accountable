@@ -38,6 +38,9 @@ Then, from the repo root:
 | `npm run dev` | Starts the API (`127.0.0.1:8000`) and the web app (`http://localhost:5173`). Open the web address. The database at `data/accountable.db` is created and filled with sample data when missing. |
 | `npm run seed` | Deletes all data and loads the sample data again. Destructive, asks nothing. Run it with the app stopped. |
 | `npm test` | Vitest, then pytest, then Playwright. Uses its own database (`e2e/.data/e2e.db`), ports (8101, 5273) and a fixed "today" (2026-06-15). Never touches `data/accountable.db`. |
+| `npm run check` | Prettier, ESLint, ruff, complexity limit 15, tsc, ty, gitleaks, then `npm test` with at least 80% unit coverage (frontend: `src/lib` only; backend: `backend/app`). Fails if any step fails. |
+| `npm run check:quick` | The same without the Playwright tests. |
+| `npm run format` | Fixes formatting with Prettier and ruff format. |
 
 ## Notes and deviations
 
@@ -51,3 +54,5 @@ Then, from the repo root:
 - Stage defaults are defined once in `backend/app/rules.py` and reach the frontend through `GET /api/meta`.
 - `@hookform/resolvers` must be v5 to work with zod 4. v3 throws a raw `ZodError` on invalid input, so no validation message shows. If a form stops showing errors after a dependency change, delete `frontend/node_modules/.vite` (Vite's cache does not notice the root lockfile changing).
 - The seed never stamps a stage-change activity at or after "now" (a Won deal that closes later this month used to push its entry to the top of recent activity).
+- Frontend unit coverage counts `frontend/src/lib` only. The components and routes are covered by the Playwright tests, not by Vitest.
+- `DataTable.tsx` disables `react-hooks/incompatible-library` on its one `useReactTable()` call: the rule is about React Compiler, which the project doesn't use.

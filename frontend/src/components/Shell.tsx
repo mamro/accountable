@@ -14,15 +14,22 @@ export function Shell() {
     <div className="grid min-h-screen grid-cols-[200px_1fr]">
       <aside className="px-3 py-6">
         <div className="px-3 text-xl font-semibold text-ink">Accountable</div>
-        <p className="px-3 pb-5 font-serif text-sm italic text-muted">Know where every deal stands.</p>
+        <p className="px-3 pb-5 font-serif text-sm italic text-muted">
+          Know where every deal stands.
+        </p>
         <nav aria-label="Main" className="space-y-1">
           {NAV.map((item) => (
             <NavLink
-              key={item.to} to={item.to} end={item.end}
+              key={item.to}
+              to={item.to}
+              end={item.end}
               className={({ isActive }) =>
                 `flex items-center gap-2.5 rounded-lg px-3 py-2 font-medium no-underline ${
-                  isActive ? "bg-accent-tint font-semibold text-accent-text" : "text-body hover:bg-white/70"
-                }`}
+                  isActive
+                    ? "bg-accent-tint font-semibold text-accent-text"
+                    : "text-body hover:bg-white/70"
+                }`
+              }
             >
               <Icon name={item.icon} className="h-[18px] w-[18px]" /> {item.label}
             </NavLink>
@@ -36,7 +43,13 @@ export function Shell() {
   );
 }
 
-export function PageTitle({ children, actions }: { children: React.ReactNode; actions?: React.ReactNode }) {
+export function PageTitle({
+  children,
+  actions,
+}: {
+  children: React.ReactNode;
+  actions?: React.ReactNode;
+}) {
   return (
     <div className="mb-4 flex items-center justify-between gap-4">
       <h1 className="text-[26px] leading-tight">{children}</h1>
@@ -46,9 +59,17 @@ export function PageTitle({ children, actions }: { children: React.ReactNode; ac
 }
 
 export function Loading() {
-  return <p className="py-10 text-muted" role="status">Loading…</p>;
+  return (
+    <p className="py-10 text-muted" role="status">
+      Loading…
+    </p>
+  );
 }
 
 export function LoadError({ message }: { message: string }) {
-  return <p role="alert" className="panel p-4 text-error">{message}</p>;
+  return (
+    <p role="alert" className="panel p-4 text-error">
+      {message}
+    </p>
+  );
 }

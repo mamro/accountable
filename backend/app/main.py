@@ -1,6 +1,6 @@
 """The Accountable API. Run with: uvicorn backend.app.main:create_app --factory"""
+
 import os
-from pathlib import Path
 
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError

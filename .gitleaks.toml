@@ -1,0 +1,14 @@
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Git-ignored files: the local .env holds secrets on purpose, the rest is installed or generated"
+paths = [
+  '''(^|/)\.env$''',
+  '''(^|/)node_modules/''',
+  '''(^|/)\.venv/''',
+  '''(^|/)\.git/''',
+  '''(^|/)\.vite/''',
+  '''(^|/)test-results/''',
+  '''(^|/)coverage/''',
+]

@@ -1,7 +1,17 @@
 import * as Checkbox from "@radix-ui/react-checkbox";
 import { Icon } from "./Icon";
 
-export function Check({ checked, onChange, label, id }: { checked: boolean; onChange: (checked: boolean) => void; label: string; id?: string }) {
+export function Check({
+  checked,
+  onChange,
+  label,
+  id,
+}: {
+  checked: boolean;
+  onChange: (checked: boolean) => void;
+  label: string;
+  id?: string;
+}) {
   return (
     <Checkbox.Root
       id={id}

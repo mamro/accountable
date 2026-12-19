@@ -9,19 +9,24 @@ export const SHOTS = path.resolve(__dirname, "screenshots");
 
 type Fixtures = { page: Page; consoleProblems: string[] };
 
-/** Every test starts with the sample data, a browser clock fixed at the same "today" as the API,
- *  and a watch on the console: errors and warnings are collected so tests can assert there are none. */
+/** Every test starts with the sample data and a browser clock fixed at the same "today" as the API.
+ *  Tests that ask for `consoleProblems` also get the console's errors and warnings collected,
+ *  so they can assert there are none. */
 export const test = base.extend<Fixtures>({
-  consoleProblems: async ({}, use) => { await use([]); },
-  page: async ({ page, request, consoleProblems }, use) => {
+  page: async ({ page, request }, use) => {
     const reset = await request.post(`${API}/api/_e2e/reset`);
     expect(reset.ok()).toBeTruthy();
     await page.clock.setFixedTime(new Date(`${TODAY}T12:00:00Z`));
-    page.on("console", (msg) => {
-      if (msg.type() === "error" || msg.type() === "warning") consoleProblems.push(`${msg.type()}: ${msg.text()}`);
-    });
-    page.on("pageerror", (err) => consoleProblems.push(`pageerror: ${err.message}`));
     await use(page);
+  },
+  consoleProblems: async ({ page }, use) => {
+    const problems: string[] = [];
+    page.on("console", (msg) => {
+      if (msg.type() === "error" || msg.type() === "warning")
+        problems.push(`${msg.type()}: ${msg.text()}`);
+    });
+    page.on("pageerror", (err) => problems.push(`pageerror: ${err.message}`));
+    await use(problems);
   },
 });
 
@@ -33,20 +38,35 @@ export async function shot(page: Page, name: string) {
 }
 
 /** Starts a second, separate API process on the same database file: what a restart would see. */
-export async function withFreshApiProcess<T>(port: number, fn: (base: string) => Promise<T>): Promise<T> {
+export async function withFreshApiProcess<T>(
+  port: number,
+  fn: (base: string) => Promise<T>,
+): Promise<T> {
   const child: ChildProcess = spawn("uv", ["run", "python", "e2e/serve.py"], {
-    env: { ...process.env, ACCOUNTABLE_DB: E2E_DB, ACCOUNTABLE_KEEP_DB: "1", ACCOUNTABLE_TODAY: TODAY, ACCOUNTABLE_API_PORT: String(port) },
-    stdio: "ignore", shell: process.platform === "win32",
+    env: {
+      ...process.env,
+      ACCOUNTABLE_DB: E2E_DB,
+      ACCOUNTABLE_KEEP_DB: "1",
+      ACCOUNTABLE_TODAY: TODAY,
+      ACCOUNTABLE_API_PORT: String(port),
+    },
+    stdio: "ignore",
+    shell: process.platform === "win32",
   });
   const base = `http://127.0.0.1:${port}`;
   try {
     for (let i = 0; i < 60; i++) {
-      try { if ((await fetch(`${base}/api/meta`)).ok) break; } catch { /* not up yet */ }
+      try {
+        if ((await fetch(`${base}/api/meta`)).ok) break;
+      } catch {
+        /* not up yet */
+      }
       await new Promise((r) => setTimeout(r, 500));
     }
     return await fn(base);
   } finally {
-    if (process.platform === "win32" && child.pid) spawn("taskkill", ["/pid", String(child.pid), "/T", "/F"], { stdio: "ignore" });
+    if (process.platform === "win32" && child.pid)
+      spawn("taskkill", ["/pid", String(child.pid), "/T", "/F"], { stdio: "ignore" });
     else child.kill();
   }
 }

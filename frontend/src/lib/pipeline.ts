@@ -50,7 +50,9 @@ export function openTotals(deals: DealLike[], stages: Stage[]): Totals {
 }
 
 export function columnDeals<T extends DealLike>(deals: T[], stage: string): T[] {
-  return deals.filter((d) => d.stage === stage).sort((a, b) => a.position - b.position || a.id - b.id);
+  return deals
+    .filter((d) => d.stage === stage)
+    .sort((a, b) => a.position - b.position || a.id - b.id);
 }
 
 export function columnTotals(deals: DealLike[], stage: string): Totals {
@@ -67,7 +69,12 @@ export function columnTotals(deals: DealLike[], stage: string): Totals {
  * the close date to today; a move inside a column changes only positions.
  */
 export function applyMove<T extends DealLike>(
-  deals: T[], dealId: number, stage: string, index: number, stages: Stage[], today: string,
+  deals: T[],
+  dealId: number,
+  stage: string,
+  index: number,
+  stages: Stage[],
+  today: string,
 ): T[] {
   const moving = deals.find((d) => d.id === dealId);
   if (!moving) return deals;
@@ -76,7 +83,12 @@ export function applyMove<T extends DealLike>(
 
   const changedStage = moving.stage !== stage;
   const updated: T = changedStage
-    ? { ...moving, stage, probability: target.probability, close_date: target.open ? moving.close_date : today }
+    ? {
+        ...moving,
+        stage,
+        probability: target.probability,
+        close_date: target.open ? moving.close_date : today,
+      }
     : moving;
 
   const others = deals.filter((d) => d.id !== dealId);
@@ -87,7 +99,9 @@ export function applyMove<T extends DealLike>(
   const renumbered = new Map<number, T>();
   destination.forEach((d, position) => renumbered.set(d.id, { ...d, position }));
   if (changedStage) {
-    columnDeals(others, moving.stage).forEach((d, position) => renumbered.set(d.id, { ...d, position }));
+    columnDeals(others, moving.stage).forEach((d, position) =>
+      renumbered.set(d.id, { ...d, position }),
+    );
   }
   return deals.map((d) => renumbered.get(d.id) ?? d);
 }

@@ -10,7 +10,11 @@ const requiredText = (message: string) => z.string().trim().min(1, message);
 
 export const organizationSchema = z.object({
   name: requiredText("Enter a name."),
-  website: z.string().trim().refine((v) => v === "" || URL_SHAPE.test(v), "Enter a website address such as example.com.").transform((v) => v || null),
+  website: z
+    .string()
+    .trim()
+    .refine((v) => v === "" || URL_SHAPE.test(v), "Enter a website address such as example.com.")
+    .transform((v) => v || null),
   industry: optionalText,
   notes: optionalText,
 });
@@ -19,10 +23,14 @@ export const contactSchema = z.object({
   first_name: requiredText("Enter a first name."),
   last_name: requiredText("Enter a last name."),
   organization_id: z.string().min(1, "Choose an organization.").transform(Number),
-  email: z.string().trim().refine((v) => v === "" || EMAIL.test(v), "Enter an email address such as name@example.com.").transform((v) => v || null),
+  email: z
+    .string()
+    .trim()
+    .refine((v) => v === "" || EMAIL.test(v), "Enter an email address such as name@example.com.")
+    .transform((v) => v || null),
   phone: optionalText,
   job_title: optionalText,
-  status: z.enum(["lead", "qualified", "customer"], { errorMap: () => ({ message: "Choose a status." }) }),
+  status: z.enum(["lead", "qualified", "customer"], "Choose a status."),
 });
 
 const isDate = (v: string) => /^\d{4}-\d{2}-\d{2}$/.test(v) && !Number.isNaN(Date.parse(v));
@@ -32,21 +40,34 @@ export const dealSchema = z.object({
   organization_id: z.string().min(1, "Choose an organization.").transform(Number),
   contact_id: z.string().transform((v) => (v === "" ? null : Number(v))),
   stage: z.string().min(1, "Choose a stage."),
-  value: z.string().trim()
-    .refine((v) => v !== "" && Number.isInteger(Number(v)) && Number(v) >= 0, "Enter a value of 0 or more.")
+  value: z
+    .string()
+    .trim()
+    .refine(
+      (v) => v !== "" && Number.isInteger(Number(v)) && Number(v) >= 0,
+      "Enter a value of 0 or more.",
+    )
     .transform(Number),
-  probability: z.string().trim()
-    .refine((v) => v !== "" && Number.isInteger(Number(v)) && Number(v) >= 0 && Number(v) <= 100, "Enter a probability from 0 to 100.")
+  probability: z
+    .string()
+    .trim()
+    .refine(
+      (v) => v !== "" && Number.isInteger(Number(v)) && Number(v) >= 0 && Number(v) <= 100,
+      "Enter a probability from 0 to 100.",
+    )
     .transform(Number),
   close_date: z.string().refine(isDate, "Enter a close date."),
 });
 
 export const activitySchema = z.object({
-  type: z.enum(["note", "call", "email"], { errorMap: () => ({ message: "Choose a type." }) }),
+  type: z.enum(["note", "call", "email"], "Choose a type."),
   description: requiredText("Enter a description."),
   occurred_at: z.string().min(1, "Enter when it happened."),
   deal_id: z.string().transform((v) => (v === "" ? null : Number(v))),
-  follow_up_date: z.string().refine((v) => v === "" || isDate(v), "Enter a valid follow-up date.").transform((v) => v || null),
+  follow_up_date: z
+    .string()
+    .refine((v) => v === "" || isDate(v), "Enter a valid follow-up date.")
+    .transform((v) => v || null),
   done: z.boolean(),
 });
 

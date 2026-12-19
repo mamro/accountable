@@ -2,7 +2,9 @@ import { expect, test } from "./fixtures";
 import { pipelineTotals } from "./helpers";
 
 // Criterion 6: dashboard figures match the data and react to changes.
-test("marking a deal won changes the figures; the board's open total equals the dashboard's", async ({ page }) => {
+test("marking a deal won changes the figures; the board's open total equals the dashboard's", async ({
+  page,
+}) => {
   await page.goto("/");
   const wonNote = page.getByTestId("won-this-month").locator("xpath=following-sibling::div");
   await expect(page.getByTestId("open-pipeline")).toContainText("$1,063,700 USD");
@@ -26,7 +28,10 @@ test("marking a deal won changes the figures; the board's open total equals the 
   await expect(page.getByTestId("won-this-month")).toContainText("$308,000 USD");
   await expect(wonNote).toHaveText("3 deals");
   expect(await page.getByTestId("funnel-won").innerText()).not.toBe(wonBefore);
-  await expect(page.getByTestId("revenue-chart")).toHaveAttribute("aria-label", /This month \$308,000 USD/);
+  await expect(page.getByTestId("revenue-chart")).toHaveAttribute(
+    "aria-label",
+    /This month \$308,000 USD/,
+  );
   const dashboardOpen = (await page.getByTestId("open-pipeline").innerText()).replace(/\s+/g, " ");
 
   await page.goto("/pipeline");

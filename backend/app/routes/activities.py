@@ -3,7 +3,7 @@ from sqlalchemy import delete as sa_delete, insert, select, update
 from sqlalchemy.engine import Connection
 
 from .. import clock, queries
-from ..db import activities, contacts, deals
+from ..db import activities, contacts, deals, insert_id
 from ..schemas import ActivityCreate, ActivityUpdate
 from .deps import get_conn
 
@@ -36,7 +36,7 @@ def create(body: ActivityCreate, conn: Connection = Depends(get_conn)):
     values["occurred_at"] = values["occurred_at"] or clock.now()
     if values["follow_up_date"] is None:
         values["done"] = False
-    new_id = conn.execute(insert(activities).values(**values)).inserted_primary_key[0]
+    new_id = insert_id(conn, insert(activities).values(**values))
     return queries.activity_dict(queries.get_activity_row(conn, new_id))
 
 
@@ -44,7 +44,9 @@ def create(body: ActivityCreate, conn: Connection = Depends(get_conn)):
 def edit(activity_id: int, body: ActivityUpdate, conn: Connection = Depends(get_conn)):
     row = queries.get_activity_row(conn, activity_id)
     if row.type == "stage_change":
-        raise HTTPException(409, detail="Stage changes are recorded automatically and cannot be edited.")
+        raise HTTPException(
+            409, detail="Stage changes are recorded automatically and cannot be edited."
+        )
     values = body.model_dump(exclude_unset=True)
     if values.get("description", "x") is None or values.get("occurred_at", "x") is None:
         raise HTTPException(422, detail="Description and time cannot be empty.")
@@ -68,6 +70,9 @@ def edit(activity_id: int, body: ActivityUpdate, conn: Connection = Depends(get_
 def delete(activity_id: int, conn: Connection = Depends(get_conn)):
     row = queries.get_activity_row(conn, activity_id)
     if row.type == "stage_change":
-        raise HTTPException(409, detail="Stage changes are removed with their deal and cannot be deleted on their own.")
+        raise HTTPException(
+            409,
+            detail="Stage changes are removed with their deal and cannot be deleted on their own.",
+        )
     conn.execute(sa_delete(activities).where(activities.c.id == activity_id))
     return Response(status_code=204)

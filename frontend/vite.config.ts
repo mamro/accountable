@@ -15,5 +15,14 @@ export default defineConfig({
     strictPort: true,
     proxy: { "/api": `http://127.0.0.1:${apiPort}` },
   },
-  test: { include: ["src/**/*.test.{ts,tsx}"], environment: "node" },
+  test: {
+    include: ["src/**/*.test.{ts,tsx}"],
+    environment: "node",
+    coverage: {
+      provider: "v8",
+      include: ["src/lib/**/*.ts"], // the logic; the screens are covered by the Playwright tests
+      exclude: ["src/**/*.test.{ts,tsx}"],
+      thresholds: { statements: 80, branches: 80, functions: 80, lines: 80 },
+    },
+  },
 });

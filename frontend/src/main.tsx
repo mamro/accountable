@@ -10,7 +10,9 @@ import { NotFound } from "./routes/NotFound";
 import { PipelinePage } from "./routes/Pipeline";
 import "./styles.css";
 
-const queryClient = new QueryClient({ defaultOptions: { queries: { retry: 1, refetchOnWindowFocus: false } } });
+const queryClient = new QueryClient({
+  defaultOptions: { queries: { retry: 1, refetchOnWindowFocus: false } },
+});
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>

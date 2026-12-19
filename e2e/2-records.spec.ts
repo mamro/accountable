@@ -6,7 +6,9 @@ import { API, expect, test, withFreshApiProcess } from "./fixtures";
 const table = (page: Page, name: string) => page.getByRole("table", { name });
 
 async function names(page: Page, name: string) {
-  return (await table(page, name).locator("tbody tr td:first-child").allInnerTexts()).map((t) => t.trim());
+  return (await table(page, name).locator("tbody tr td:first-child").allInnerTexts()).map((t) =>
+    t.trim(),
+  );
 }
 
 // Criterion 2: add, search, sort, edit, delete for the three tables; kept after reload and restart; reset.
@@ -22,7 +24,9 @@ test("organizations: add, search, sort, edit, delete with counts, reload", async
   await page.getByLabel("Website").fill("zephyr.example.com");
   await page.getByLabel("Industry").fill("Textiles");
   await page.getByRole("button", { name: "Save" }).click();
-  await expect(table(page, "organizations").getByRole("link", { name: "Zephyr Textiles" })).toBeVisible();
+  await expect(
+    table(page, "organizations").getByRole("link", { name: "Zephyr Textiles" }),
+  ).toBeVisible();
 
   await page.getByLabel("Search organizations").fill("textil");
   expect(await names(page, "organizations")).toEqual(["Zephyr Textiles"]);
@@ -47,12 +51,16 @@ test("organizations: add, search, sort, edit, delete with counts, reload", async
   await expect(page.getByRole("link", { name: "Zephyr Fabrics" })).toBeVisible();
 
   await page.getByRole("button", { name: "Delete Northwind Logistics" }).click();
-  await expect(page.getByTestId("delete-summary")).toContainText(/Deleting Northwind Logistics also deletes 3 contacts, 5 deals and \d+ activities\./);
+  await expect(page.getByTestId("delete-summary")).toContainText(
+    /Deleting Northwind Logistics also deletes 3 contacts, 5 deals and \d+ activities\./,
+  );
   await page.getByRole("button", { name: "Cancel" }).click();
   await expect(page.getByRole("link", { name: "Northwind Logistics" })).toBeVisible();
 
   await page.getByRole("button", { name: "Delete Zephyr Fabrics" }).click();
-  await expect(page.getByTestId("delete-summary")).toHaveText("Deleting Zephyr Fabrics does not delete anything else.");
+  await expect(page.getByTestId("delete-summary")).toHaveText(
+    "Deleting Zephyr Fabrics does not delete anything else.",
+  );
   await page.getByRole("dialog").getByRole("button", { name: "Delete" }).click();
   await expect(page.getByRole("link", { name: "Zephyr Fabrics" })).toHaveCount(0);
   await page.reload();
@@ -90,7 +98,9 @@ test("contacts: add, search, sort, edit, delete", async ({ page }) => {
   await expect(table(page, "contacts")).toContainText("Tester");
 
   await page.getByRole("button", { name: "Delete Zed Aaronson" }).click();
-  await expect(page.getByTestId("delete-summary")).toHaveText("Deleting Zed Aaronson does not delete anything else.");
+  await expect(page.getByTestId("delete-summary")).toHaveText(
+    "Deleting Zed Aaronson does not delete anything else.",
+  );
   await page.getByRole("dialog").getByRole("button", { name: "Delete" }).click();
   await page.reload();
   await page.getByLabel("Search contacts").fill("Zed");
@@ -134,13 +144,18 @@ test("deals: add, search, sort, edit, delete", async ({ page }) => {
   await expect(table(page, "deals")).toContainText("$15,000");
 
   await page.getByRole("button", { name: "Delete Test harness deal" }).click();
-  await expect(page.getByTestId("delete-summary")).toHaveText("Deleting Test harness deal does not delete anything else.");
+  await expect(page.getByTestId("delete-summary")).toHaveText(
+    "Deleting Test harness deal does not delete anything else.",
+  );
   await page.getByRole("dialog").getByRole("button", { name: "Delete" }).click();
   await page.reload();
   await expect(table(page, "deals").locator("tbody tr")).toHaveCount(32);
 });
 
-test("changes survive a restart, and the reset command brings the sample data back", async ({ page, request }) => {
+test("changes survive a restart, and the reset command brings the sample data back", async ({
+  page,
+  request,
+}) => {
   await page.goto("/organizations");
   await page.getByRole("button", { name: "Add organization" }).first().click();
   await page.getByLabel("Name").fill("Persistent Partners");
@@ -155,7 +170,9 @@ test("changes survive a restart, and the reset command brings the sample data ba
 
   // The seed command (what `npm run seed` runs) puts the sample data back.
   const out = execFileSync("uv", ["run", "python", "-m", "backend.app.seed"], {
-    env: { ...process.env, ACCOUNTABLE_DB: E2E_DB, ACCOUNTABLE_TODAY: TODAY }, shell: process.platform === "win32", encoding: "utf8",
+    env: { ...process.env, ACCOUNTABLE_DB: E2E_DB, ACCOUNTABLE_TODAY: TODAY },
+    shell: process.platform === "win32",
+    encoding: "utf8",
   });
   expect(out).toContain("10 organizations");
   const orgs = await (await request.get(`${API}/api/organizations`)).json();

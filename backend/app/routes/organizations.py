@@ -3,7 +3,7 @@ from sqlalchemy import func, insert, select, update
 from sqlalchemy.engine import Connection
 
 from .. import clock, queries, rules
-from ..db import organizations
+from ..db import insert_id, organizations
 from ..schemas import OrganizationCreate, OrganizationUpdate
 from .deps import get_conn
 
@@ -36,7 +36,9 @@ def list_all(conn: Connection = Depends(get_conn)):
 @router.post("/organizations", status_code=201)
 def create(body: OrganizationCreate, conn: Connection = Depends(get_conn)):
     _check_unique(conn, body.name)
-    new_id = conn.execute(insert(organizations).values(**body.model_dump(), created_at=clock.now())).inserted_primary_key[0]
+    new_id = insert_id(
+        conn, insert(organizations).values(**body.model_dump(), created_at=clock.now())
+    )
     return _detail(conn, new_id)
 
 

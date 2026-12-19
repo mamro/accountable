@@ -1,4 +1,5 @@
 """Pydantic models: request validation and the plain-sentence error messages."""
+
 import re
 from datetime import date
 from typing import Literal, Optional
@@ -50,6 +51,7 @@ def _reject_null(value):
 
 # ---- organizations ----------------------------------------------------------
 
+
 class _OrgFields(Strict):
     @field_validator("website", "industry", "notes", check_fields=False, mode="before")
     @classmethod
@@ -90,6 +92,7 @@ class OrganizationUpdate(_OrgFields):
 
 # ---- contacts ---------------------------------------------------------------
 
+
 class _ContactFields(Strict):
     @field_validator("email", "phone", "job_title", check_fields=False, mode="before")
     @classmethod
@@ -129,10 +132,13 @@ class ContactUpdate(_ContactFields):
     job_title: Optional[str] = None
     status: Optional[ContactStatus] = None
 
-    _not_null = field_validator("organization_id", "status", mode="before")(staticmethod(_reject_null).__func__)
+    _not_null = field_validator("organization_id", "status", mode="before")(
+        staticmethod(_reject_null).__func__
+    )
 
 
 # ---- deals ------------------------------------------------------------------
+
 
 class _DealFields(Strict):
     @field_validator("name", check_fields=False, mode="before")
@@ -180,8 +186,9 @@ class DealUpdate(_DealFields):
     probability: Optional[int] = None
     close_date: Optional[str] = None
 
-    _not_null = field_validator("organization_id", "stage", "value", "probability", "close_date", mode="before")(
-        staticmethod(_reject_null).__func__)
+    _not_null = field_validator(
+        "organization_id", "stage", "value", "probability", "close_date", mode="before"
+    )(staticmethod(_reject_null).__func__)
 
 
 class DealMove(Strict):
@@ -197,6 +204,7 @@ class DealMove(Strict):
 
 
 # ---- activities -------------------------------------------------------------
+
 
 class _ActivityFields(Strict):
     @field_validator("description", check_fields=False, mode="before")

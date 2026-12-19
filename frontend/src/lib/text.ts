@@ -24,9 +24,16 @@ export function describeDelete(kind: DeleteKind, name: string, p: DeletePreview)
   if (p.deals && kind !== "deal") gone.push(plural(p.deals, "deal"));
   if (p.activities) gone.push(plural(p.activities, "activity", "activities"));
   const parts: string[] = [];
-  parts.push(gone.length ? `Deleting ${name} also deletes ${joinList(gone)}.` : `Deleting ${name} does not delete anything else.`);
+  parts.push(
+    gone.length
+      ? `Deleting ${name} also deletes ${joinList(gone)}.`
+      : `Deleting ${name} does not delete anything else.`,
+  );
   if (kind === "contact") {
-    if (p.unlink_activities) parts.push(`${plural(p.unlink_activities, "activity", "activities")} on deals will stay on the deal.`);
+    if (p.unlink_activities)
+      parts.push(
+        `${plural(p.unlink_activities, "activity", "activities")} on deals will stay on the deal.`,
+      );
     if (p.unlink_deals) parts.push(`${plural(p.unlink_deals, "deal")} will have no main contact.`);
   }
   return parts.join(" ");

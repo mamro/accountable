@@ -1,8 +1,18 @@
 import * as RadixDialog from "@radix-ui/react-dialog";
 import type { ReactNode } from "react";
 
-export function Dialog({ open, onOpenChange, title, description, children }: {
-  open: boolean; onOpenChange: (open: boolean) => void; title: string; description?: string; children: ReactNode;
+export function Dialog({
+  open,
+  onOpenChange,
+  title,
+  description,
+  children,
+}: {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  title: string;
+  description?: string;
+  children: ReactNode;
 }) {
   return (
     <RadixDialog.Root open={open} onOpenChange={onOpenChange}>
@@ -14,7 +24,9 @@ export function Dialog({ open, onOpenChange, title, description, children }: {
         >
           <RadixDialog.Title className="text-xl font-semibold text-ink">{title}</RadixDialog.Title>
           {description ? (
-            <RadixDialog.Description className="mt-1 text-body">{description}</RadixDialog.Description>
+            <RadixDialog.Description className="mt-1 text-body">
+              {description}
+            </RadixDialog.Description>
           ) : (
             <RadixDialog.Description className="sr-only">{title}</RadixDialog.Description>
           )}

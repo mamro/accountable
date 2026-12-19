@@ -2,18 +2,36 @@
   "name": "accountable",
   "private": true,
   "version": "0.1.0",
-  "workspaces": ["frontend"],
+  "workspaces": [
+    "frontend"
+  ],
   "scripts": {
     "dev": "concurrently -k -n api,web -c gray,blue \"uv run python -m uvicorn backend.app.main:create_app --factory --host 127.0.0.1 --port 8000\" \"npm run dev -w frontend\"",
     "seed": "uv run python -m backend.app.seed",
     "test": "npm run test:web && npm run test:api && npm run test:e2e",
-    "test:web": "npm run test -w frontend",
-    "test:api": "uv run python -m pytest backend/tests",
-    "test:e2e": "playwright test"
+    "test:web": "npm run test:coverage -w frontend",
+    "test:api": "uv run python -m pytest backend/tests --cov --cov-fail-under=80",
+    "test:e2e": "playwright test",
+    "format": "prettier --write . && uv run ruff format",
+    "lint:web": "prettier --check . && eslint . --max-warnings 0",
+    "lint:api": "uv run ruff format --check && uv run ruff check",
+    "typecheck": "npm run typecheck:web && npm run typecheck:api",
+    "typecheck:web": "npm run typecheck -w frontend",
+    "typecheck:api": "uv run ty check backend e2e",
+    "secrets": "gitleaks dir . --config .gitleaks.toml --no-banner",
+    "check:quick": "npm run lint:web && npm run lint:api && npm run typecheck && npm run secrets && npm run test:web && npm run test:api",
+    "check": "npm run lint:web && npm run lint:api && npm run typecheck && npm run secrets && npm test"
   },
   "devDependencies": {
+    "@eslint/js": "^9.39.5",
     "@playwright/test": "^1.65.2",
     "concurrently": "^9.2.5",
-    "typescript": "^5.9.3"
+    "eslint": "^9.39.5",
+    "eslint-plugin-jsx-a11y": "^6.10.2",
+    "eslint-plugin-react-hooks": "^7.1.1",
+    "globals": "^17.15.0",
+    "prettier": "^3.10.3",
+    "typescript": "^5.9.3",
+    "typescript-eslint": "^8.76.0"
   }
 }

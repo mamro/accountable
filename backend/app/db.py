@@ -1,16 +1,27 @@
 """Database tables (SQLAlchemy Core) and engine creation."""
+
 import os
 from pathlib import Path
 
 from sqlalchemy import (
-    Boolean, Column, Integer, MetaData, String, Table, Text, create_engine, inspect,
+    Boolean,
+    Column,
+    Integer,
+    MetaData,
+    String,
+    Table,
+    Text,
+    create_engine,
+    inspect,
 )
-from sqlalchemy.engine import Engine
+from sqlalchemy.engine import Connection, Engine
+from sqlalchemy.sql.dml import Insert
 
 metadata = MetaData()
 
 organizations = Table(
-    "organizations", metadata,
+    "organizations",
+    metadata,
     Column("id", Integer, primary_key=True),
     Column("name", String, nullable=False),
     Column("website", String),
@@ -20,7 +31,8 @@ organizations = Table(
 )
 
 contacts = Table(
-    "contacts", metadata,
+    "contacts",
+    metadata,
     Column("id", Integer, primary_key=True),
     Column("organization_id", Integer, nullable=False),
     Column("first_name", String, nullable=False),
@@ -33,7 +45,8 @@ contacts = Table(
 )
 
 deals = Table(
-    "deals", metadata,
+    "deals",
+    metadata,
     Column("id", Integer, primary_key=True),
     Column("name", String, nullable=False),
     Column("organization_id", Integer, nullable=False),
@@ -47,7 +60,8 @@ deals = Table(
 )
 
 activities = Table(
-    "activities", metadata,
+    "activities",
+    metadata,
     Column("id", Integer, primary_key=True),
     Column("type", String, nullable=False),
     Column("contact_id", Integer),
@@ -75,3 +89,11 @@ def make_engine(path: Path) -> Engine:
 def is_new(engine: Engine) -> bool:
     """True when the database has none of our tables yet (a new file)."""
     return "organizations" not in inspect(engine).get_table_names()
+
+
+def insert_id(conn: Connection, statement: Insert) -> int:
+    """Runs an insert and returns the new row's id."""
+    key = conn.execute(statement).inserted_primary_key
+    if key is None:
+        raise RuntimeError("The insert did not return a primary key")
+    return key[0]

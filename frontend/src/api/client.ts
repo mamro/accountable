@@ -1,5 +1,9 @@
 export class ApiError extends Error {
-  constructor(public status: number, message: string, public fields: Record<string, string> = {}) {
+  constructor(
+    public status: number,
+    message: string,
+    public fields: Record<string, string> = {},
+  ) {
     super(message);
   }
 }
@@ -13,12 +17,19 @@ async function request<T>(method: string, path: string, body?: unknown): Promise
       body: body === undefined ? undefined : JSON.stringify(body),
     });
   } catch {
-    throw new ApiError(0, "Could not reach the server. Check that Accountable is running and try again.");
+    throw new ApiError(
+      0,
+      "Could not reach the server. Check that Accountable is running and try again.",
+    );
   }
   if (response.status === 204) return undefined as T;
   const data = await response.json().catch(() => ({}));
   if (!response.ok) {
-    throw new ApiError(response.status, data.detail ?? "Something went wrong. Try again.", data.errors ?? {});
+    throw new ApiError(
+      response.status,
+      data.detail ?? "Something went wrong. Try again.",
+      data.errors ?? {},
+    );
   }
   return data as T;
 }

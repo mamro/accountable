@@ -18,3 +18,7 @@ Update `docs/STATUS.md` when you finish a piece of work
 ## Testing
 
 `npm test` (from the repo root) runs everything in order: Vitest unit tests, pytest API tests, then Playwright end-to-end tests. It stops with a non-zero exit code if any of them fail. Run it before calling a piece of work done.
+
+## Checks
+
+`npm run check` (from the repo root) runs Prettier and ESLint, ruff, the complexity limit of 15, tsc and ty, gitleaks, then `npm test` with at least 80% unit test coverage. It fails if any step fails. Run it before calling a piece of work done. `npm run check:quick` is the same without the end-to-end tests, and `npm run format` fixes the formatting. Don't weaken a rule to make it pass; if a rule doesn't suit the project, ask first.

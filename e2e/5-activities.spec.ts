@@ -17,16 +17,24 @@ test("log, edit and delete an activity with a follow-up on a contact", async ({ 
   await expect(entries.first()).toContainText("Agreed the pilot scope");
   await expect(entries.first()).toContainText("Follow up Jun 20, 2026");
 
-  await entries.first().getByRole("button", { name: /^Edit call/ }).click();
+  await entries
+    .first()
+    .getByRole("button", { name: /^Edit call/ })
+    .click();
   await page.getByLabel("Description").fill("Agreed the pilot scope and dates");
   await page.getByRole("button", { name: "Save" }).click();
   await expect(entries.first()).toContainText("and dates");
-  await entries.first().getByRole("button", { name: /^Delete call/ }).click();
+  await entries
+    .first()
+    .getByRole("button", { name: /^Delete call/ })
+    .click();
   await page.getByRole("dialog").getByRole("button", { name: "Delete" }).click();
   await expect(page.getByText("Agreed the pilot scope and dates")).toHaveCount(0);
 });
 
-test("a deal's activity shows newest first, and on the main contact's timeline too", async ({ page }) => {
+test("a deal's activity shows newest first, and on the main contact's timeline too", async ({
+  page,
+}) => {
   await page.goto("/deals");
   await page.getByRole("link", { name: "Estimating tool" }).click();
   for (const text of ["First note", "Second note"]) {
@@ -43,10 +51,15 @@ test("a deal's activity shows newest first, and on the main contact's timeline t
   await expect(page.getByTestId("timeline-entry").first()).toContainText("Second note");
 });
 
-test("follow-ups show on the dashboard as upcoming or overdue until marked done", async ({ page }) => {
+test("follow-ups show on the dashboard as upcoming or overdue until marked done", async ({
+  page,
+}) => {
   await page.goto("/deals");
   await page.getByRole("link", { name: "Estimating tool" }).click();
-  for (const [text, date] of [["Send the estimate", "2026-06-20"], ["Chase the estimate", "2026-06-10"]]) {
+  for (const [text, date] of [
+    ["Send the estimate", "2026-06-20"],
+    ["Chase the estimate", "2026-06-10"],
+  ]) {
     await page.getByRole("button", { name: "Log activity" }).click();
     await page.getByLabel("Description").fill(text);
     await page.getByLabel("Follow-up date (optional)").fill(date);
@@ -59,13 +72,19 @@ test("follow-ups show on the dashboard as upcoming or overdue until marked done"
   await expect(upcoming).toContainText("Due in 5 days");
   await expect(overdue).toContainText("5 days overdue");
   const order = await page.getByTestId("follow-up").allInnerTexts();
-  expect(order.findIndex((t) => t.includes("Chase the estimate"))).toBeLessThan(order.findIndex((t) => t.includes("Send the estimate")));
+  expect(order.findIndex((t) => t.includes("Chase the estimate"))).toBeLessThan(
+    order.findIndex((t) => t.includes("Send the estimate")),
+  );
 
   await overdue.getByRole("checkbox").click();
   await expect(overdue).toHaveCount(0);
   await page.reload();
-  await expect(page.getByTestId("follow-up").filter({ hasText: "Chase the estimate" })).toHaveCount(0);
-  await expect(page.getByTestId("follow-up").filter({ hasText: "Send the estimate" })).toHaveCount(1);
+  await expect(page.getByTestId("follow-up").filter({ hasText: "Chase the estimate" })).toHaveCount(
+    0,
+  );
+  await expect(page.getByTestId("follow-up").filter({ hasText: "Send the estimate" })).toHaveCount(
+    1,
+  );
 });
 
 test("a stage change adds its own entry to the deal and to recent activity", async ({ page }) => {
@@ -79,5 +98,7 @@ test("a stage change adds its own entry to the deal and to recent activity", asy
   await expect(first).toContainText("Moved from Proposal to Negotiation");
   await expect(first.getByRole("button")).toHaveCount(0);
   await page.goto("/");
-  await expect(page.getByTestId("recent-activity").locator("li").first()).toContainText("Moved from Proposal to Negotiation");
+  await expect(page.getByTestId("recent-activity").locator("li").first()).toContainText(
+    "Moved from Proposal to Negotiation",
+  );
 });

@@ -11,7 +11,15 @@ from .conftest import TODAY
 def test_data_survives_app_recreation(db_path):
     with TestClient(create_app(db_path)) as c:
         org = c.post("/api/organizations", json={"name": "Persistent Co"}).json()["id"]
-        c.post("/api/deals", json={"name": "Kept", "organization_id": org, "value": 10, "close_date": "2026-08-01"})
+        c.post(
+            "/api/deals",
+            json={
+                "name": "Kept",
+                "organization_id": org,
+                "value": 10,
+                "close_date": "2026-08-01",
+            },
+        )
         n_orgs = len(c.get("/api/organizations").json())
     with TestClient(create_app(db_path)) as again:
         orgs = again.get("/api/organizations").json()
@@ -46,13 +54,22 @@ def test_seed_counts_and_spread(client):
     assert len({o["industry"] for o in orgs}) >= 6
     assert all(o["contact_count"] >= 2 for o in orgs)
     assert len(contacts) == 28
-    by_status = {s: sum(1 for c in contacts if c["status"] == s) for s in ("lead", "qualified", "customer")}
+    by_status = {
+        s: sum(1 for c in contacts if c["status"] == s) for s in ("lead", "qualified", "customer")
+    }
     assert by_status == {"lead": 10, "qualified": 8, "customer": 10}
     assert len(deals) == 32
     by_stage = {}
     for d in deals:
         by_stage[d["stage"]] = by_stage.get(d["stage"], 0) + 1
-    assert by_stage == {"new": 5, "qualified": 5, "proposal": 5, "negotiation": 4, "won": 9, "lost": 4}
+    assert by_stage == {
+        "new": 5,
+        "qualified": 5,
+        "proposal": 5,
+        "negotiation": 4,
+        "won": 9,
+        "lost": 4,
+    }
     assert 4 <= sum(1 for d in deals if d["is_late"]) <= 5
     assert min(d["value"] for d in deals) <= 5000 and max(d["value"] for d in deals) >= 150000
 
@@ -71,7 +88,12 @@ def test_seed_dates_and_activities(client):
     assert all(3 <= (today - date.fromisoformat(d["close_date"])).days <= 40 for d in late)
     ahead = [d for d in open_deals if not d["is_late"]]
     assert all(21 <= (date.fromisoformat(d["close_date"]) - today).days <= 155 for d in ahead)
-    hand = [d for d in open_deals if d["probability"] != {"new": 10, "qualified": 25, "proposal": 50, "negotiation": 75}[d["stage"]]]
+    hand = [
+        d
+        for d in open_deals
+        if d["probability"]
+        != {"new": 10, "qualified": 25, "proposal": 50, "negotiation": 75}[d["stage"]]
+    ]
     assert 3 <= len(hand) <= 4
 
     dash = client.get("/api/dashboard").json()
@@ -82,6 +104,12 @@ def test_seed_dates_and_activities(client):
 def test_seed_positions_not_alphabetical(client):
     deals = client.get("/api/deals").json()
     for stage in ("new", "qualified", "proposal"):
-        ordered = [d["name"] for d in sorted((d for d in deals if d["stage"] == stage), key=lambda d: d["position"])]
+        ordered = [
+            d["name"]
+            for d in sorted((d for d in deals if d["stage"] == stage), key=lambda d: d["position"])
+        ]
         assert ordered != sorted(ordered)
-        assert [d["position"] for d in sorted((d for d in deals if d["stage"] == stage), key=lambda d: d["position"])] == list(range(len(ordered)))
+        assert [
+            d["position"]
+            for d in sorted((d for d in deals if d["stage"] == stage), key=lambda d: d["position"])
+        ] == list(range(len(ordered)))

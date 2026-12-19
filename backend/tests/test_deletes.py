@@ -30,11 +30,11 @@ def build(c):
     bob = make_contact(c, org, "Bob", "Ray")
     d1 = make_deal(c, org, "D1", contact_id=ann)["id"]
     d2 = make_deal(c, org, "D2", stage="qualified")["id"]
-    log(c, contact_id=ann)               # contact only
+    log(c, contact_id=ann)  # contact only
     log(c, contact_id=bob)
-    log(c, deal_id=d1)                   # deal with main contact Ann: also on Ann
+    log(c, deal_id=d1)  # deal with main contact Ann: also on Ann
     log(c, deal_id=d2)
-    c.patch(f"/api/deals/{d1}", json={"stage": "proposal"})   # stage change entry on d1
+    c.patch(f"/api/deals/{d1}", json={"stage": "proposal"})  # stage change entry on d1
     return org, ann, bob, d1, d2
 
 
@@ -85,8 +85,12 @@ def test_activity_delete_removes_only_itself(empty):
 
 def test_stage_change_entries_cannot_be_edited_or_deleted(empty):
     org, ann, bob, d1, d2 = build(empty)
-    entry = next(a for a in empty.get(f"/api/deals/{d1}").json()["timeline"] if a["type"] == "stage_change")
-    assert empty.patch(f"/api/activities/{entry['id']}", json={"description": "x"}).status_code == 409
+    entry = next(
+        a for a in empty.get(f"/api/deals/{d1}").json()["timeline"] if a["type"] == "stage_change"
+    )
+    assert (
+        empty.patch(f"/api/activities/{entry['id']}", json={"description": "x"}).status_code == 409
+    )
     assert empty.delete(f"/api/activities/{entry['id']}").status_code == 409
 
 
@@ -94,7 +98,9 @@ def test_deleting_deal_renumbers_column(empty):
     org = make_org(empty)
     ids = [make_deal(empty, org, n)["id"] for n in "ABC"]
     empty.delete(f"/api/deals/{ids[0]}")
-    assert [d["position"] for d in sorted(empty.get("/api/deals").json(), key=lambda d: d["position"])] == [0, 1]
+    assert [
+        d["position"] for d in sorted(empty.get("/api/deals").json(), key=lambda d: d["position"])
+    ] == [0, 1]
 
 
 def test_contact_move_refused_when_main_contact(empty):

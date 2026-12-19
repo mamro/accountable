@@ -1,0 +1,17 @@
+node_modules
+.vite
+.playwright-mcp
+dist
+coverage
+test-results
+e2e/.data
+e2e/screenshots
+.venv
+community_contributions
+course
+docs
+*.md
+package-lock.json
+uv.lock
+.claude
+.mcp.json

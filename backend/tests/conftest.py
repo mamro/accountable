@@ -26,6 +26,7 @@ def client(db_path):
 def empty(tmp_path, monkeypatch):
     """An app with no sample data: tables only, so each test builds exactly what it needs."""
     from backend.app import main
+
     monkeypatch.setattr(main, "load_seed", lambda conn, today: None)
     with TestClient(create_app(tmp_path / "empty.db")) as c:
         yield c
@@ -38,14 +39,31 @@ def make_org(c, name="Acme"):
 
 
 def make_contact(c, org_id, first="Ann", last="Lee", **extra):
-    r = c.post("/api/contacts", json={"organization_id": org_id, "first_name": first, "last_name": last, **extra})
+    r = c.post(
+        "/api/contacts",
+        json={
+            "organization_id": org_id,
+            "first_name": first,
+            "last_name": last,
+            **extra,
+        },
+    )
     assert r.status_code == 201, r.text
     return r.json()["id"]
 
 
 def make_deal(c, org_id, name="Deal", stage="new", value=1000, close="2026-07-01", **extra):
-    r = c.post("/api/deals", json={"name": name, "organization_id": org_id, "stage": stage,
-                                   "value": value, "close_date": close, **extra})
+    r = c.post(
+        "/api/deals",
+        json={
+            "name": name,
+            "organization_id": org_id,
+            "stage": stage,
+            "value": value,
+            "close_date": close,
+            **extra,
+        },
+    )
     assert r.status_code == 201, r.text
     return r.json()
 
