@@ -1,0 +1,18 @@
+# Quick pre-commit gate: format staged files, then lint, types, secrets. No tests.
+pre-commit:
+  piped: true
+  jobs:
+    - name: format-web
+      glob: "*.{js,jsx,mjs,ts,tsx,json,css,html,yml,yaml}"
+      run: npx prettier --write --ignore-unknown {staged_files}
+      stage_fixed: true
+    - name: format-api
+      glob: "*.py"
+      run: uv run ruff format {staged_files}
+      stage_fixed: true
+    - name: lint
+      run: npm run lint:web && npm run lint:api
+    - name: types
+      run: npm run typecheck
+    - name: secrets
+      run: gitleaks git --staged --config .gitleaks.toml --no-banner
