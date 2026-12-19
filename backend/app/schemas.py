@@ -41,6 +41,13 @@ class Strict(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
 
+def _reject_null(value):
+    """Update models make every field optional, but these columns can never be empty."""
+    if value is None:
+        raise ValueError("This field cannot be empty.")
+    return value
+
+
 # ---- organizations ----------------------------------------------------------
 
 class _OrgFields(Strict):
@@ -122,6 +129,8 @@ class ContactUpdate(_ContactFields):
     job_title: Optional[str] = None
     status: Optional[ContactStatus] = None
 
+    _not_null = field_validator("organization_id", "status", mode="before")(staticmethod(_reject_null).__func__)
+
 
 # ---- deals ------------------------------------------------------------------
 
@@ -170,6 +179,9 @@ class DealUpdate(_DealFields):
     value: Optional[int] = None
     probability: Optional[int] = None
     close_date: Optional[str] = None
+
+    _not_null = field_validator("organization_id", "stage", "value", "probability", "close_date", mode="before")(
+        staticmethod(_reject_null).__func__)
 
 
 class DealMove(Strict):
@@ -226,3 +238,5 @@ class ActivityUpdate(_ActivityFields):
     occurred_at: Optional[str] = None
     follow_up_date: Optional[str] = None
     done: Optional[bool] = None
+
+    _not_null = field_validator("type", "done", mode="before")(staticmethod(_reject_null).__func__)

@@ -92,3 +92,23 @@ def test_timeline_newest_first_with_stage_changes_on_contact(empty):
     timeline = empty.get(f"/api/contacts/{ann}").json()["timeline"]
     assert [t["type"] for t in timeline] == ["stage_change", "note"]
     assert timeline[0]["deal_name"] == "Deal"
+
+
+def test_edit_refuses_null_for_required_fields(empty):
+    org = make_org(empty)
+    contact = make_contact(empty, org)
+    deal = make_deal(empty, org)["id"]
+    note = empty.post("/api/activities", json={"type": "note", "contact_id": contact, "description": "Hi"}).json()["id"]
+    cases = [
+        (f"/api/contacts/{contact}", ["organization_id", "status"]),
+        (f"/api/deals/{deal}", ["organization_id", "stage", "value", "probability", "close_date", "name"]),
+        (f"/api/activities/{note}", ["type", "done", "description"]),
+    ]
+    for path, names in cases:
+        for name in names:
+            r = empty.patch(path, json={name: None})
+            assert r.status_code == 422, (path, name, r.status_code)
+            assert name in r.json()["errors"], (path, name, r.json())
+    # Fields that may be empty still accept null.
+    assert empty.patch(f"/api/deals/{deal}", json={"contact_id": None}).status_code == 200
+    assert empty.patch(f"/api/activities/{note}", json={"follow_up_date": None}).status_code == 200
