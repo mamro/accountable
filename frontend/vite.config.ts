@@ -18,6 +18,7 @@ export default defineConfig({
   test: {
     include: ["src/**/*.test.{ts,tsx}"],
     environment: "node",
+    css: { include: [/styles\.css\?raw/] }, // the contrast test reads the tokens as text
     coverage: {
       provider: "v8",
       include: ["src/lib/**/*.ts"], // the logic; the screens are covered by the Playwright tests

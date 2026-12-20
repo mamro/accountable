@@ -1,5 +1,6 @@
 import { NavLink, Outlet } from "react-router-dom";
 import { Icon } from "./Icon";
+import { ThemeToggle } from "./ThemeToggle";
 
 const NAV = [
   { to: "/", label: "Dashboard", icon: "home", end: true },
@@ -14,9 +15,10 @@ export function Shell() {
     <div className="grid min-h-screen grid-cols-[200px_1fr]">
       <aside className="px-3 py-6">
         <div className="px-3 text-xl font-semibold text-ink">Accountable</div>
-        <p className="px-3 pb-5 font-serif text-sm italic text-muted">
+        <p className="px-3 pb-3 font-serif text-sm italic text-muted">
           Know where every deal stands.
         </p>
+        <ThemeToggle />
         <nav aria-label="Main" className="space-y-1">
           {NAV.map((item) => (
             <NavLink
@@ -27,7 +29,7 @@ export function Shell() {
                 `flex items-center gap-2.5 rounded-lg px-3 py-2 font-medium no-underline ${
                   isActive
                     ? "bg-accent-tint font-semibold text-accent-text"
-                    : "text-body hover:bg-white/70"
+                    : "text-body hover:bg-surface/70"
                 }`
               }
             >

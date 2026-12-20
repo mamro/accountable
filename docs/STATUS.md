@@ -12,11 +12,13 @@ The MVP described in `docs/changes/mvp/plan.md` is built, with all automated tes
 - Phase 6, dashboard: dashboard endpoint and the layout of mockup B.
 - Phase 7, polish and proof: Playwright suite written and passing, console-clean check, screenshots of every screen in `e2e/screenshots/`.
 
+- Dark mode (`docs/changes/dark-mode/`): a toggle at the top of the sidebar, remembered in the browser and applied before first paint. Every colour is a token with a light and a dark value in `frontend/src/styles.css`; charts read the same variables. Screenshots of the dashboard and the pipeline in both modes are in `docs/changes/dark-mode/`.
+
 ## Test results
 
 - pytest: 47 tests, `backend/tests/`
-- Vitest: 30 tests, `frontend/src/lib/lib.test.ts`
-- Playwright (Chrome): 21 tests in `e2e/`, one file per intent criterion 1 to 7
+- Vitest: `frontend/src/lib/lib.test.ts` and `theme.test.ts` (saved mode, toggle, contrast of every text-on-surface pair in both modes)
+- Playwright (Chrome): `e2e/`, one file per intent criterion 1 to 7, plus `8-dark-mode.spec.ts`; the console test runs in both modes
 
 ## Next
 

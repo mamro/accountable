@@ -32,9 +32,9 @@ export const test = base.extend<Fixtures>({
 
 export { expect };
 
-export async function shot(page: Page, name: string) {
-  fs.mkdirSync(SHOTS, { recursive: true });
-  await page.screenshot({ path: path.join(SHOTS, `${name}.png`), fullPage: true });
+export async function shot(page: Page, name: string, dir = SHOTS) {
+  fs.mkdirSync(dir, { recursive: true });
+  await page.screenshot({ path: path.join(dir, `${name}.png`), fullPage: true });
 }
 
 /** Starts a second, separate API process on the same database file: what a restart would see. */

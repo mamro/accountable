@@ -33,6 +33,26 @@ Phase 4, the remaining surfaces. Charts, dialogs and the delete confirmation, er
 
 Phase 5, tests and proof. Write the e2e tests, extend the console test to both modes, save the four screenshots in `docs/changes/dark-mode/`, run `npm run check`, then update STATUS.
 
+## Derived dark values (recorded in Phase 2)
+
+All checked against their surfaces by the contrast test in `theme.test.ts`.
+
+- accent-text `#75D5E8` (same as accent; 8.9 on surface), accent-tint `#1B3A47` (accent-text on it 7.1, muted on it 4.7), accent-pale `#4A93A3`.
+- success-text `#6FC29A` (same as success; 7.0 on surface), success-tint `#1D3F36`.
+- line-strong `#8EA5B3`, line-pale `#6F8797` (4.0 on surface, 3.3 on the raised dialog colour). Adjustment: line-pale is lighter than a normal "pale" line so that input borders pass 3:1.
+- accent-hover `#5FC4DA` and error-hover `#E57A69`, with `#0D1922` text on them (8.8 and 6.2).
+- series-2 `#8EA5B3` (6.9 on page). series-3 was left out: no chart uses a third neutral today.
+- on-accent, on-success, on-error `#0D1922` (the contrast adjustment from the first risk below).
+- raised: a new token, `#FFFFFF` in light, `#203644` in dark. Dialogs use it, which keeps light mode unchanged.
+- overlay `rgba(0, 0, 0, 0.6)` in dark. In light it is the same blend the old `bg-callout/40` produced.
+- shadow-panel and shadow-lifted (drag preview) are heavier in dark.
+
+## Deviations found while building
+
+- Two light-mode pairs fall short of 4.5:1 today: error text on the bare page (4.2) and success-text on success-tint (4.3). Light mode must not change, so the contrast test holds those two to the rule in dark only. Neither is used in light mode today: error text sits on panels, and success-tint is unused.
+- The dashboard caption "Value (Rust) against expected revenue (Slate)" named colours that are wrong in dark mode. It now reads "Value (larger bar) against expected revenue (smaller bar)". This is the one visible light-mode text change besides the toggle.
+- The Vitest config lets `styles.css?raw` through so the contrast test can read the tokens as text.
+
 ## Risks
 
 - Pills fail contrast in dark mode. Won, Lost and Late use white text on the fill. White on `#6FC29A` is 2.1:1. The dark text `#0D1922` gives 8.4:1 on green and 7.3:1 on red. So `on-success` and `on-error` become dark in dark mode. This is the main "contrast wins" adjustment.

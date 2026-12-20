@@ -20,9 +20,12 @@ import { followUpLabel, formatMonth, relativeTime, todayISO } from "../lib/dates
 import { formatAxisMoney, formatMoney, formatPercent } from "../lib/money";
 import { plural } from "../lib/text";
 
-const RUST = "#A74B1F";
-const SLATE = "#666B78";
-const AXIS = { fontSize: 12, fill: "#6B7079", fontFamily: "Instrument Sans" } as const;
+// Colours are CSS variables so the charts follow the light or dark mode with no JavaScript table.
+const ACCENT = "var(--color-accent)";
+const SERIES_2 = "var(--color-series-2)";
+const GRID = "var(--color-hairline)";
+const AXIS_LINE = "var(--color-line-pale)";
+const AXIS = { fontSize: 12, fill: "var(--color-muted)", fontFamily: "Instrument Sans" } as const;
 
 function Panel({
   title,
@@ -142,12 +145,12 @@ function RevenueChart({ d }: { d: Dashboard }) {
       >
         <ResponsiveContainer width="100%" height={220}>
           <LineChart data={data} margin={{ top: 22, right: 18, left: 4, bottom: 0 }}>
-            <CartesianGrid stroke="#E3E6E8" vertical={false} />
+            <CartesianGrid stroke={GRID} vertical={false} />
             <XAxis
               dataKey="label"
               tick={AXIS}
               tickLine={false}
-              axisLine={{ stroke: "#C3C7CC" }}
+              axisLine={{ stroke: AXIS_LINE }}
               interval={1}
             />
             <YAxis
@@ -159,7 +162,7 @@ function RevenueChart({ d }: { d: Dashboard }) {
               label={{ value: "USD", angle: -90, position: "insideLeft", style: AXIS, offset: 4 }}
             />
             <Tooltip
-              cursor={{ stroke: "#C3C7CC" }}
+              cursor={{ stroke: AXIS_LINE }}
               content={({ active, payload }) => {
                 if (!active || !payload?.length) return null;
                 const m = payload[0].payload as Dashboard["monthly_won"][number];
@@ -174,7 +177,7 @@ function RevenueChart({ d }: { d: Dashboard }) {
             <Line
               type="linear"
               dataKey="revenue_won"
-              stroke={RUST}
+              stroke={ACCENT}
               strokeWidth={2.5}
               isAnimationActive={false}
               dot={(p: { cx?: number; cy?: number; index?: number; value?: number }) => {
@@ -183,19 +186,19 @@ function RevenueChart({ d }: { d: Dashboard }) {
                   return <g key={key} />;
                 return (
                   <g key={key}>
-                    <circle cx={p.cx} cy={p.cy} r={5} fill={RUST} />
+                    <circle cx={p.cx} cy={p.cy} r={5} fill={ACCENT} />
                     <text
                       x={p.cx}
                       y={p.cy - 12}
                       textAnchor="end"
-                      style={{ ...AXIS, fill: "#893E19", fontWeight: 600 }}
+                      style={{ ...AXIS, fill: "var(--color-accent-text)", fontWeight: 600 }}
                     >
                       {formatMoney(p.value ?? 0, { compact: true })}
                     </text>
                   </g>
                 );
               }}
-              activeDot={{ r: 5, fill: RUST }}
+              activeDot={{ r: 5, fill: ACCENT }}
             />
           </LineChart>
         </ResponsiveContainer>
@@ -216,17 +219,17 @@ function CountChart({ d }: { d: Dashboard }) {
       >
         <ResponsiveContainer width="100%" height={220}>
           <BarChart data={data} margin={{ top: 22, right: 8, left: -14, bottom: 0 }}>
-            <CartesianGrid stroke="#E3E6E8" vertical={false} />
+            <CartesianGrid stroke={GRID} vertical={false} />
             <XAxis
               dataKey="label"
               tick={AXIS}
               tickLine={false}
-              axisLine={{ stroke: "#C3C7CC" }}
+              axisLine={{ stroke: AXIS_LINE }}
               interval={1}
             />
             <YAxis tick={AXIS} tickLine={false} axisLine={false} allowDecimals={false} />
             <Tooltip
-              cursor={{ fill: "#F1F3F3" }}
+              cursor={{ fill: "var(--color-page)" }}
               content={({ active, payload }) => {
                 if (!active || !payload?.length) return null;
                 const m = payload[0].payload as Dashboard["monthly_won"][number];
@@ -237,7 +240,12 @@ function CountChart({ d }: { d: Dashboard }) {
                 );
               }}
             />
-            <Bar dataKey="deals_won" fill={RUST} radius={[3, 3, 0, 0]} isAnimationActive={false} />
+            <Bar
+              dataKey="deals_won"
+              fill={ACCENT}
+              radius={[3, 3, 0, 0]}
+              isAnimationActive={false}
+            />
           </BarChart>
         </ResponsiveContainer>
       </div>
@@ -253,7 +261,10 @@ function ByStage({ d, labels }: { d: Dashboard; labels: Map<string, string> }) {
     )
     .join(". ");
   return (
-    <Panel title="Open pipeline by stage" sub="Value (Rust) against expected revenue (Slate)">
+    <Panel
+      title="Open pipeline by stage"
+      sub="Value (larger bar) against expected revenue (smaller bar)"
+    >
       <div
         role="img"
         aria-label={`Open pipeline by stage. ${summary}`}
@@ -269,13 +280,13 @@ function ByStage({ d, labels }: { d: Dashboard; labels: Map<string, string> }) {
             <div className="mt-1 h-2.5 rounded bg-page">
               <div
                 className="h-full rounded"
-                style={{ width: `${(s.value / max) * 100}%`, background: RUST }}
+                style={{ width: `${(s.value / max) * 100}%`, background: ACCENT }}
               />
             </div>
             <div className="mt-1 h-1.5 rounded bg-page">
               <div
                 className="h-full rounded"
-                style={{ width: `${(s.expected / max) * 100}%`, background: SLATE }}
+                style={{ width: `${(s.expected / max) * 100}%`, background: SERIES_2 }}
               />
             </div>
             <div className="mt-1 text-xs text-muted">

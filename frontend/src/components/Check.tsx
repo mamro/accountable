@@ -18,9 +18,9 @@ export function Check({
       checked={checked}
       onCheckedChange={(v) => onChange(v === true)}
       aria-label={label}
-      className="flex h-5 w-5 flex-none items-center justify-center rounded-md border border-line-strong bg-white data-[state=checked]:border-success data-[state=checked]:bg-success"
+      className="flex h-5 w-5 flex-none items-center justify-center rounded-md border border-line-strong bg-surface data-[state=checked]:border-success data-[state=checked]:bg-success"
     >
-      <Checkbox.Indicator className="text-white">
+      <Checkbox.Indicator className="text-on-success">
         <Icon name="check" className="h-3.5 w-3.5" />
       </Checkbox.Indicator>
     </Checkbox.Root>

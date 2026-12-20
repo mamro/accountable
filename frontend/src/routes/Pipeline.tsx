@@ -245,7 +245,7 @@ export function PipelinePage() {
       {moveError ? (
         <p
           role="alert"
-          className="mb-3 flex items-center gap-2 rounded-lg border border-error bg-white px-3 py-2 text-error"
+          className="mb-3 flex items-center gap-2 rounded-lg border border-error bg-surface px-3 py-2 text-error"
         >
           <Icon name="arrow" className="h-4 w-4" /> {moveError} The card is back where it was.
         </p>
@@ -271,7 +271,7 @@ export function PipelinePage() {
         </div>
         <DragOverlay>
           {active ? (
-            <div className="panel cursor-grabbing px-3 py-2.5 shadow-lg">
+            <div className="panel cursor-grabbing px-3 py-2.5 shadow-lifted">
               <CardBody deal={active} late={isLate(active)} />
             </div>
           ) : null}
