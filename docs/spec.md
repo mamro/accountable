@@ -12,7 +12,7 @@ A business management system: a sales CRM that will grow into a full Business OS
 
 It has five sections (Dashboard, Organizations, Contacts, Deals, Pipeline) and four kinds of record (organization, contact, deal, activity), described below. It ships with realistic sample data and runs locally with no internet connection. Every change is kept in a local database, and one command resets the data to the sample data.
 
-Not in the product: sign-in, user accounts or several users; dark mode or a phone layout; AI features; email, calendar or phone integrations; currencies other than US dollars; reports beyond the dashboard; tags or custom fields; changing the pipeline stages; importing or exporting data.
+Not in the product: sign-in, user accounts or several users; a phone layout; following the device's own dark mode setting; AI features; email, calendar or phone integrations; currencies other than US dollars; reports beyond the dashboard; tags or custom fields; changing the pipeline stages; importing or exporting data.
 
 ## Design decisions
 
@@ -22,7 +22,7 @@ Places where the requirements left a gap or pulled in two directions, and the ch
 2. **"Money is always shown with its currency".** Decided: every amount is written `$48,000 USD`, compact `$48K USD` on cards and chart axes. This is the most literal reading of the brand; it is noisy in dense tables, so the currency suffix is set in the muted colour and a smaller size there.
 3. **The funnel has no stage history to draw on.** The funnel shows how much value reaches each stage, which needs to know which stages a deal passed through, but sample deals have no history and a deal can be dragged straight from New to Won. This spec counts a deal at every stage up to and including its current one: a deal at Proposal adds to New, Qualified and Proposal. Won deals count at every stage. Lost deals are left out, because we don't know how far they got. Recording stage history properly is a possible later change.
 4. **What happens to links when a contact is deleted.** An activity can belong to a contact, a deal or both. This spec says: deleting a contact deletes the activities that belong only to that contact; activities that also belong to a deal stay on the deal, with the contact removed; deals that had the contact as their main contact keep existing with no main contact. The confirmation lists the numbers.
-5. **Brand guidelines contradict each other in two places.** They say panels have a `#E3E6E8` hairline and also "rounded with no outline", and they mention Sea Green and Marigold, which are not defined anywhere. This spec uses the hairline (it's the specific rule) and ignores the stray colour names. The dark mode palette is in the brand file but out of scope.
+5. **Brand guidelines contradict each other in two places.** They say panels have a `#E3E6E8` hairline and also "rounded with no outline", and they mention Sea Green and Marigold, which are not defined anywhere. This spec uses the hairline (it's the specific rule) and ignores the stray colour names. The brand's dark palette (Midnight & Glacier) is used for dark mode; see "Dark mode" under Look and feel.
 6. **The brand rules out the usual way to flag a late deal.** A coloured stripe down one edge of a card is banned. A late deal stands out through a red "Late" pill, a red close date, and a full red outline on its pipeline card.
 7. **A contact must belong to an organization.** A lead cannot exist without one. This is required, which keeps the "open a contact, see their organization" page simple. Relaxing it later means making one column nullable.
 8. **A deal reopened from Won or Lost keeps its close date.** That date is then in the past, so the deal shows as late straight away. That is accurate (the deal is open and past due) and it prompts the salesperson to set a new date. The alternative, clearing the date, would make the field optional everywhere.
@@ -39,7 +39,7 @@ Non-goals: everything listed above under "Not in the product", plus stage histor
 
 ## Users and screen size
 
-One salesperson on a laptop or desktop. Designed for 1280 px wide and up, still usable at 1024 px. No phone layout, no dark mode.
+One salesperson on a laptop or desktop. Designed for 1280 px wide and up, still usable at 1024 px. No phone layout. Light and dark mode both work at these sizes.
 
 ## Data model
 
@@ -179,7 +179,9 @@ Routes: `/` Dashboard, `/organizations`, `/organizations/:id`, `/contacts`, `/co
 
 ### Shell
 
-A left sidebar with the product name, then Dashboard, Organizations, Contacts, Deals, Pipeline. The current section is marked in Rust. The page content sits on the `#F1F3F3` background. No top-of-page single-line border. Page titles are Instrument Sans in Charcoal.
+A left sidebar with the product name, then the light/dark mode toggle, then Dashboard, Organizations, Contacts, Deals, Pipeline. The toggle is in the sidebar so it is on every page. The current section is marked in the accent colour (Rust in light mode, Glacier in dark). The page content sits on the page background (`#F1F3F3` in light mode). No top-of-page single-line border. Page titles are Instrument Sans in the ink colour (Charcoal in light mode).
+
+**Dark mode toggle.** One control that switches between light and dark, with a text label or accessible name that says which mode it switches to (for example "Switch to dark mode"), reachable by keyboard with a visible focus ring. Light mode is the default on a first visit. The choice is saved in the browser's own storage, with nothing on the backend or in the database, and is applied before the page first paints, so a reload never flashes the wrong mode. The mode applies to every screen, including charts, dialogs, confirmations, error messages, pills and the drag preview of a pipeline card. Light mode looks as it did before dark mode existed, apart from the toggle and the nav sitting slightly lower to make room for it.
 
 ### Tables (Organizations, Contacts, Deals)
 
@@ -261,27 +263,31 @@ What B means for the layout, within the Screens section above:
 All from the brand skill; this section turns it into build rules.
 
 - **Fonts:** Instrument Sans for headings and body, Instrument Serif only for a tagline or quote (the sidebar tagline, empty-state lines), JetBrains Mono for numbers and identifiers. Bundled from npm.
-- **Colour tokens**, defined once as CSS variables and used through Tailwind:
+- **Colour tokens**, defined once as CSS variables, with a light and a dark value for each, and used through Tailwind. Components use the tokens only; there are no per-mode overrides scattered through the code. Dark values come from the brand's Midnight & Glacier palette where it defines one. Where it doesn't, the value is derived in the plan and recorded there (marked "derived" below).
 
-| Token | Value | Use |
-|---|---|---|
-| accent | `#A74B1F` | Primary buttons, current nav item, key chart series, icon rings (white text on it) |
-| accent-text | `#893E19` | Rust links and labels on light surfaces |
-| accent-pale | `#CF9C84` | Dimmed marks |
-| accent-tint | `#F8F1ED` | Fill in icon rings, behind rust labels |
-| success | `#447D59` / text `#3F7352` / tint `#D3E6D9` | Won, done |
-| error | `#C84930` | Lost, Late, overdue, delete button |
-| ink | `#21252C` | Headings |
-| body | `#4A4F57` | Body text |
-| muted | `#6B7079` | Captions; on white, or 18 px and up on the page background |
-| line-strong / line-pale / hairline | `#666B78` / `#C3C7CC` / `#E3E6E8` | Connectors; settled lines; card edges |
-| page | `#F1F3F3` | Page background |
-| surface | `#FFFFFF` | Panels and cards |
-| callout | `#1B2027` | The one thing to remember on a page, if used |
+| Token | Light | Dark | Use |
+|---|---|---|---|
+| accent | `#A74B1F` (white text) | `#75D5E8` (text `#0D1922`) | Primary buttons, current nav item, key chart series, icon rings |
+| accent-text | `#893E19` | derived | Accent links and labels on surfaces |
+| accent-pale | `#CF9C84` | derived | Dimmed marks |
+| accent-tint | `#F8F1ED` | derived | Fill in icon rings, behind accent labels |
+| success | `#447D59` / text `#3F7352` / tint `#D3E6D9` | `#6FC29A` / text derived / tint derived | Won, done |
+| error | `#C84930` | `#F08A7A` | Lost, Late, overdue, delete button |
+| ink | `#21252C` | `#E8F5FA` | Headings |
+| body | `#4A4F57` | `#B9CDD9` | Body text |
+| muted | `#6B7079` | `#8EA5B3` | Captions; on white, or 18 px and up on the page background (light mode) |
+| line-strong / line-pale / hairline | `#666B78` / `#C3C7CC` / `#E3E6E8` | derived; derived; `#2A4556` | Connectors; settled lines; card edges |
+| page | `#F1F3F3` | `#0D1922` | Page background |
+| surface | `#FFFFFF` | `#172935` | Panels and cards |
+| callout | `#1B2027` | `#203644` | The one thing to remember on a page, if used; also raised surfaces such as menus and dialogs in dark mode |
+| code | `#15191F` | `#08121A` | Code panel, if used |
 
-- **Panels:** white, 12 px corners, `#E3E6E8` hairline, soft shadow.
-- **Sets of items** (stages, the four dashboard figures, filter options) all use the same style: white card with a Rust icon ring. To point at one, outline it in Rust and make the others' icons grey. They are never given different colours.
-- **Not used:** a border on one edge of a panel, a single line along the top of the page, heavy gradients, dark mode.
+  **Contrast wins over the palette.** Every text and control colour in dark mode must meet the same WCAG AA contrast as in light mode, on the surface it sits on. If a dark value from the brand fails on its surface, it is adjusted just enough to pass, and the plan records each adjustment.
+
+- **Panels:** the surface colour (white in light mode), 12 px corners, hairline, soft shadow.
+- **Sets of items** (stages, the four dashboard figures, filter options) all use the same style: a surface card with an accent icon ring. To point at one, outline it in the accent and make the others' icons grey. They are never given different colours.
+- **Dark mode:** the same layout, fonts and rules in a second set of token values (see the table above). The accent becomes Glacier `#75D5E8` instead of Rust, so wherever this spec says Rust for a current item, key chart series or icon ring, dark mode shows Glacier, with dark text on filled accent buttons. Chart series keep their order: accent for the main series, then the second and third neutrals, whose dark values are derived. Green and red keep their meaning (Won, done; Lost, Late, overdue). Words, not colour alone, still carry Late and Lost. Dialogs, their overlay, the delete confirmation, error messages, tooltips and the focus ring all use the dark tokens.
+- **Not used:** a border on one edge of a panel, a single line along the top of the page, heavy gradients.
 - **Tone:** plain business English, short labels, no exclamation marks, no jargon. Examples: "Add deal", "No deals match your search.", "Deleting Northwind also deletes 4 contacts, 6 deals and 19 activities." Empty states and errors say what happened and what to do.
 - **Accessibility:** text meets WCAG AA contrast on the surface it sits on; every control reachable and usable by keyboard with a visible focus ring; charts have text equivalents; colour is never the only signal (Late and Lost have words, not just red).
 
@@ -355,10 +361,11 @@ Every test run uses its own database file and its own ports, so running them nev
 4. Drag a card to another column: the stage and probability change on the deals table; drop a card above and below others in its own column and in another and reload to see it stay; board and column totals change at once; add a deal in a column; late deals have the Late pill.
 5. Log an activity and a follow-up on a contact and on a deal; they appear newest first; a stage change adds its entry; follow-ups appear on the dashboard as upcoming or overdue until marked done.
 6. Mark a deal won: the dashboard's won figures and charts change; add a follow-up: it appears. The board's open total equals the dashboard's open pipeline.
-7. Every screen: no errors or warnings in the browser console, and a screenshot is kept for a human to look at.
+7. Dark mode: the toggle switches the app to dark mode and back; the choice is kept after a reload, with the right mode showing from the first paint; a first visit starts in light mode.
+8. Every screen, in both modes: no errors or warnings in the browser console, and a screenshot is kept for a human to look at.
 
 Passing tests is not enough. Before a change is called finished, someone also uses the product end to end in a real browser, the way a salesperson would, checks each screen by eye against the brand, and checks that the browser console shows no errors. The e2e screenshots are the starting point.
 
 ## Later
 
-Not built, and expected to come: sign-in and several users, who-did-what history, making the app available beyond the computer it runs on (deployment to Render), the move to Supabase and Postgres (the Core-only data layer and the lack of SQLite-specific features are there to make that move easier), dark mode, phone layout, imports and exports, custom stages, reports beyond the dashboard.
+Not built, and expected to come: sign-in and several users, who-did-what history, making the app available beyond the computer it runs on (deployment to Render), the move to Supabase and Postgres (the Core-only data layer and the lack of SQLite-specific features are there to make that move easier), following the device's own dark mode setting, phone layout, imports and exports, custom stages, reports beyond the dashboard.
