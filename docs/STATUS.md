@@ -41,7 +41,7 @@ Then, from the repo root:
 | `npm run seed` | Deletes all data and loads the sample data again. Destructive, asks nothing. Run it with the app stopped. |
 | `npm test` | Vitest, then pytest, then Playwright. Uses its own database (`e2e/.data/e2e.db`), ports (8101, 5273) and a fixed "today" (2026-06-15). Never touches `data/accountable.db`. |
 | `npm run check` | Prettier, ESLint, ruff, complexity limit 15, tsc, ty, gitleaks, then `npm test` with at least 80% unit coverage (frontend: `src/lib` only; backend: `backend/app`). Fails if any step fails. |
-| `npm run check:quick` | The same without the Playwright tests. |
+| `npm run check:quick` | The same without the Playwright tests. This is what CI (`.github/workflows/ci.yml`) runs on every push, so CI does not run the end-to-end tests. Run `npm run check` locally before merging. |
 | `npm run format` | Fixes formatting with Prettier and ruff format. |
 
 ## Notes and deviations
