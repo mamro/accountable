@@ -1,0 +1,20 @@
+# Spec: Design decisions
+
+Part of the Accountable spec. The index is in `docs/spec.md`. Settled choices; changing one is a change to the product.
+
+## Design decisions
+
+Places where the requirements left a gap or pulled in two directions, and the choice made for each. These are settled; changing one is a change to the product.
+
+1. **Fonts vs. offline.** The brand says fonts come from Google Fonts, but the app must work with no internet. This spec bundles the fonts from npm (`@fontsource/instrument-sans`, `instrument-serif`, `jetbrains-mono`, already installed) and loads nothing from Google.
+2. **"Money is always shown with its currency".** Decided: every amount is written `$48,000 USD`, compact `$48K USD` on cards and chart axes. This is the most literal reading of the brand; it is noisy in dense tables, so the currency suffix is set in the muted colour and a smaller size there.
+3. **The funnel has no stage history to draw on.** The funnel shows how much value reaches each stage, which needs to know which stages a deal passed through, but sample deals have no history and a deal can be dragged straight from New to Won. This spec counts a deal at every stage up to and including its current one: a deal at Proposal adds to New, Qualified and Proposal. Won deals count at every stage. Lost deals are left out, because we don't know how far they got. Recording stage history properly is a possible later change.
+4. **What happens to links when a contact is deleted.** An activity can belong to a contact, a deal or both. This spec says: deleting a contact deletes the activities that belong only to that contact; activities that also belong to a deal stay on the deal, with the contact removed; deals that had the contact as their main contact keep existing with no main contact. The confirmation lists the numbers.
+5. **Brand guidelines contradict each other in two places.** They say panels have a `#E3E6E8` hairline and also "rounded with no outline", and they mention Sea Green and Marigold, which are not defined anywhere. This spec uses the hairline (it's the specific rule) and ignores the stray colour names. The brand's dark palette (Midnight & Glacier) is used for dark mode; see "Dark mode" under Look and feel.
+6. **The brand rules out the usual way to flag a late deal.** A coloured stripe down one edge of a card is banned. A late deal stands out through a red "Late" pill, a red close date, and a full red outline on its pipeline card.
+7. **A contact must belong to an organization.** A lead cannot exist without one. This is required, which keeps the "open a contact, see their organization" page simple. Relaxing it later means making one column nullable.
+8. **A deal reopened from Won or Lost keeps its close date.** That date is then in the past, so the deal shows as late straight away. That is accurate (the deal is open and past due) and it prompts the salesperson to set a new date. The alternative, clearing the date, would make the field optional everywhere.
+9. **Tables load everything and search and sort in the browser.** Right for one person with hundreds of records. It won't scale to tens of thousands; the API would then need paging and server-side search. Noted for the multi-user phase.
+10. **The "run it" command needs a one-time install first.** `npm run dev` is the single command, but a fresh checkout needs `npm install` and `uv sync` once. `docs/STATUS.md` says so. Whether that meets "one documented command" for a non-technical person depends on how strictly you read it; a `postinstall` or a `predev` check can cover `uv sync` if you want it.
+11. **No sign-in, but the server only listens on `127.0.0.1`.** Otherwise anyone on the same network could read and delete the data. This must stay true until sign-in exists.
+12. **Brand colour is mostly grey.** Stages don't get their own colours, so the funnel, the board and the stage pills are told apart by position and label, not by hue. Green and red are used only for Won, Lost, late and overdue. If the board feels flat in review, that's the brand working as written, not a bug.
