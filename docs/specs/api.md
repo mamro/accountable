@@ -4,7 +4,7 @@ Part of the Accountable spec. The index is in `docs/spec.md`. JSON over HTTP.
 
 ## API
 
-JSON over HTTP, all under `/api`. The frontend never touches the database. Errors are `{ "detail": "..." }` with 401, 404, 409 or 422.
+JSON over HTTP, all under `/api`. The frontend never touches the database. Errors are `{ "detail": "..." }` with 401, 404, 409, 422 or 503 (503 only when sign-in cannot be checked, see `auth.md`).
 
 Every route needs a signed-in user: the request carries Supabase's access token as `Authorization: Bearer <token>`, and the backend verifies it and takes the user from it, never from the request body. Without a valid token every route answers `401` with "Sign in to continue." (see `auth.md`). Every organization, contact, deal and activity in a response carries `created_by_id`, `created_by_email`, `updated_by_id` and `updated_by_email`, all null for sample data.
 

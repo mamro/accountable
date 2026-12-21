@@ -30,6 +30,14 @@ def test_the_test_sign_in_refuses_to_start_next_to_real_settings(monkeypatch, tm
         create_app(tmp_path / "t.db")
 
 
+@pytest.mark.parametrize("name", ["SUPABASE_URL", "DATABASE_URL"])
+def test_the_e2e_reset_refuses_to_start_next_to_real_settings(monkeypatch, tmp_path, name):
+    monkeypatch.setenv("ACCOUNTABLE_E2E", "1")
+    monkeypatch.setenv(name, "https://example.invalid")
+    with pytest.raises(SettingsError, match="ACCOUNTABLE_E2E"):
+        create_app(tmp_path / "t.db")
+
+
 def test_the_test_sign_in_is_fine_without_real_settings(monkeypatch, tmp_path):
     monkeypatch.setenv("ACCOUNTABLE_TEST_AUTH", "1")
     assert load_settings(tmp_path / "t.db").test_auth_key

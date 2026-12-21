@@ -18,7 +18,7 @@ The browser holds only Supabase's publishable key. It never holds the database a
 
 ## How the backend knows the user
 
-Every route under `/api` needs the access token Supabase issued, sent as `Authorization: Bearer <token>`. The backend verifies the token (signature and expiry) on every request and takes the user's id and email from it. Nothing in a request body, query or header can name the user. A missing, malformed, forged or expired token gets `401` and `{ "detail": "Sign in to continue." }`, on every route without exception.
+Every route under `/api` needs the access token Supabase issued, sent as `Authorization: Bearer <token>`. The backend verifies the token (signature and expiry) on every request and takes the user's id and email from it. Nothing in a request body, query or header can name the user. A missing, malformed, forged or expired token gets `401` and `{ "detail": "Sign in to continue." }`, on every route without exception. The one other answer is `503` with `{ "detail": "Sign-in can't be checked right now. Try again." }`, when the backend cannot reach Supabase for its signing keys; the frontend shows it as an ordinary error and does not sign the user out.
 
 ## Who added and who changed
 

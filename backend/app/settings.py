@@ -56,9 +56,20 @@ def _check_test_auth_is_alone(test_auth_key: str | None) -> None:
         )
 
 
+def _check_e2e_reset_is_alone() -> None:
+    if os.environ.get("ACCOUNTABLE_E2E") and (
+        os.environ.get("SUPABASE_URL") or os.environ.get("DATABASE_URL")
+    ):
+        raise SettingsError(
+            "ACCOUNTABLE_E2E is on while SUPABASE_URL or DATABASE_URL is set. "
+            "The reset route wipes all data and must never run next to real settings."
+        )
+
+
 def load_settings(sqlite_path: str | os.PathLike | None = None) -> Settings:
     test_auth_key = os.environ.get("ACCOUNTABLE_TEST_AUTH") or None
     _check_test_auth_is_alone(test_auth_key)
+    _check_e2e_reset_is_alone()
     return Settings(
         database_url=_database_url(sqlite_path),
         supabase_url=os.environ.get("SUPABASE_URL") or None,
