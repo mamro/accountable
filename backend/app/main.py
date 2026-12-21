@@ -2,14 +2,18 @@
 
 import os
 
-from fastapi import FastAPI, Request
+from fastapi import Depends, FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 
-from . import clock
-from .db import is_new, make_engine, metadata, resolve_db_path
-from .routes import activities, contacts, dashboard, deals, meta, organizations
-from .seed import load_seed, reset_database
+from backend import migrations
+
+from . import clock, routes
+from .auth import current_user, make_verifier
+from .db import make_engine
+from .frontend import serve_frontend
+from .seed import reset_database
+from .settings import load_settings
 
 
 def _friendly(error: dict) -> str:
@@ -27,17 +31,14 @@ def _friendly(error: dict) -> str:
 
 
 def create_app(db_path: str | os.PathLike | None = None) -> FastAPI:
-    path = resolve_db_path(db_path)
-    engine = make_engine(path)
-    if is_new(engine):
-        metadata.create_all(engine)
-        with engine.begin() as conn:
-            load_seed(conn, clock.today())
-    else:
-        metadata.create_all(engine)
+    settings = load_settings(db_path)
+    engine = make_engine(settings)
+    migrations.run(engine)
 
-    app = FastAPI(title="Accountable", docs_url="/api/docs", openapi_url="/api/openapi.json")
+    # No docs pages: every address under /api needs sign-in, and the schema is not for strangers.
+    app = FastAPI(title="Accountable", docs_url=None, redoc_url=None, openapi_url=None)
     app.state.engine = engine
+    app.state.verify_token = make_verifier(settings)
 
     @app.exception_handler(RequestValidationError)
     async def validation_error(request: Request, exc: RequestValidationError):
@@ -48,15 +49,14 @@ def create_app(db_path: str | os.PathLike | None = None) -> FastAPI:
         first = next(iter(errors.values()), "Check the form and try again.")
         return JSONResponse(status_code=422, content={"detail": first, "errors": errors})
 
-    for module in (meta, organizations, contacts, deals, activities, dashboard):
-        app.include_router(module.router, prefix="/api")
+    app.include_router(routes.api_router, prefix="/api")
 
     if os.environ.get("ACCOUNTABLE_E2E"):
         # Only for the browser tests, which run on their own database: put the sample data back.
-        @app.post("/api/_e2e/reset")
+        @app.post("/api/_e2e/reset", dependencies=[Depends(current_user)])
         def e2e_reset():
-            app.state.engine.dispose()
-            reset_database(path, clock.today())
+            reset_database(app.state.engine, clock.today())
             return {"ok": True}
 
+    serve_frontend(app)
     return app

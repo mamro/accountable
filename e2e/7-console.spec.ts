@@ -1,5 +1,7 @@
 import { expect, shot, test } from "./fixtures";
 
+// Signed out, the sign-in screen is a screen too, so it is checked in its own test below.
+
 // Criterion 7: no console errors or warnings on any screen, and a screenshot of each for a human.
 const SCREENS: [string, string][] = [
   ["dashboard", "/"],
@@ -20,7 +22,10 @@ for (const mode of ["light", "dark"] as const) {
   }) => {
     const suffix = mode === "dark" ? "-dark" : "";
     await page.goto("/");
-    if (mode === "dark") await page.getByRole("button", { name: "Switch to dark mode" }).click();
+    if (mode === "dark") {
+      await page.getByRole("button", { name: "Account menu" }).click();
+      await page.getByRole("menuitemradio", { name: "Dark" }).click();
+    }
     await expect(page.locator("html")).toHaveAttribute("data-theme", mode);
     for (const [name, url] of SCREENS) {
       await page.goto(url);
@@ -39,3 +44,21 @@ for (const mode of ["light", "dark"] as const) {
     expect(consoleProblems).toEqual([]);
   });
 }
+
+test.describe("signed out", () => {
+  test.use({ signedOut: true });
+
+  for (const mode of ["light", "dark"] as const) {
+    test(`the sign-in screen is free of console errors and warnings in ${mode} mode`, async ({
+      page,
+      consoleProblems,
+    }) => {
+      await page.addInitScript((saved) => localStorage.setItem("accountable-theme", saved), mode);
+      await page.goto("/");
+      await expect(page.getByRole("form", { name: "Sign in" })).toBeVisible();
+      await expect(page.locator("html")).toHaveAttribute("data-theme", mode);
+      await shot(page, mode === "dark" ? "sign-in-dark" : "sign-in");
+      expect(consoleProblems).toEqual([]);
+    });
+  }
+});

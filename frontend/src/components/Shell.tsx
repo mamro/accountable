@@ -1,6 +1,6 @@
 import { NavLink, Outlet } from "react-router-dom";
 import { Icon } from "./Icon";
-import { ThemeToggle } from "./ThemeToggle";
+import { TopBar } from "./TopBar";
 
 const NAV = [
   { to: "/", label: "Dashboard", icon: "home", end: true },
@@ -18,7 +18,6 @@ export function Shell() {
         <p className="px-3 pb-3 font-serif text-sm italic text-muted">
           Know where every deal stands.
         </p>
-        <ThemeToggle />
         <nav aria-label="Main" className="space-y-1">
           {NAV.map((item) => (
             <NavLink
@@ -39,6 +38,7 @@ export function Shell() {
         </nav>
       </aside>
       <main className="min-w-0 py-6 pl-2 pr-7">
+        <TopBar />
         <Outlet />
       </main>
     </div>

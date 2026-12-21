@@ -9,6 +9,10 @@ const webPort = Number(process.env.ACCOUNTABLE_WEB_PORT ?? "5173");
 
 export default defineConfig({
   plugins: [react(), tailwindcss()],
+  // The settings live in .env at the repo root. Only names starting with SUPABASE_ reach the
+  // browser, so DATABASE_URL never can.
+  envDir: "..",
+  envPrefix: ["SUPABASE_"],
   server: {
     host: "localhost",
     port: webPort,

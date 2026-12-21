@@ -1,11 +1,12 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import {
+  THEME_CHOICES,
   THEME_STORAGE_KEY,
   applyMode,
-  readSavedMode,
-  saveMode,
-  toggleLabel,
-  toggledMode,
+  readChoice,
+  resolveMode,
+  saveChoice,
+  watchDevice,
 } from "./theme";
 import indexHtml from "../../index.html?raw";
 import css from "../styles.css?raw";
@@ -29,46 +30,53 @@ const throwingStorage = {
   },
 };
 
-describe("saved mode", () => {
+describe("the saved choice", () => {
   it("is light when nothing is saved", () => {
-    expect(readSavedMode(memoryStorage())).toBe("light");
+    expect(readChoice(memoryStorage())).toBe("light");
   });
 
   it("is light when the saved value is unknown", () => {
-    expect(readSavedMode(memoryStorage({ [THEME_STORAGE_KEY]: "sepia" }))).toBe("light");
+    expect(readChoice(memoryStorage({ [THEME_STORAGE_KEY]: "sepia" }))).toBe("light");
   });
 
   it("is light when storage throws, and saving does not throw", () => {
-    expect(readSavedMode(throwingStorage)).toBe("light");
-    expect(() => saveMode("dark", throwingStorage)).not.toThrow();
+    expect(readChoice(throwingStorage)).toBe("light");
+    expect(() => saveChoice("dark", throwingStorage)).not.toThrow();
   });
 
   it("is light when storage is missing", () => {
-    expect(readSavedMode(undefined)).toBe("light");
-    expect(() => saveMode("dark", undefined)).not.toThrow();
+    expect(readChoice(undefined)).toBe("light");
+    expect(() => saveChoice("dark", undefined)).not.toThrow();
   });
 
-  it("reads back what was saved", () => {
-    const storage = memoryStorage();
-    saveMode("dark", storage);
-    expect(readSavedMode(storage)).toBe("dark");
-    saveMode("light", storage);
-    expect(readSavedMode(storage)).toBe("light");
+  it("reads back each choice that was saved", () => {
+    for (const choice of THEME_CHOICES) {
+      const storage = memoryStorage();
+      saveChoice(choice, storage);
+      expect(readChoice(storage)).toBe(choice);
+    }
+  });
+
+  it("still understands the light and dark saved before System existed", () => {
+    expect(readChoice(memoryStorage({ [THEME_STORAGE_KEY]: "dark" }))).toBe("dark");
+    expect(readChoice(memoryStorage({ [THEME_STORAGE_KEY]: "light" }))).toBe("light");
   });
 });
 
-describe("toggling", () => {
-  it("flips light to dark and back", () => {
-    expect(toggledMode("light")).toBe("dark");
-    expect(toggledMode("dark")).toBe("light");
+describe("resolveMode", () => {
+  it("keeps light and dark whatever the device prefers", () => {
+    expect(resolveMode("light", true)).toBe("light");
+    expect(resolveMode("dark", false)).toBe("dark");
   });
 
-  it("labels the mode the toggle switches to", () => {
-    expect(toggleLabel("light")).toBe("Switch to dark mode");
-    expect(toggleLabel("dark")).toBe("Switch to light mode");
+  it("makes System follow the device", () => {
+    expect(resolveMode("system", true)).toBe("dark");
+    expect(resolveMode("system", false)).toBe("light");
   });
+});
 
-  it("applies the mode as the data-theme attribute", () => {
+describe("applying", () => {
+  it("sets the mode as the data-theme attribute", () => {
     const attributes: Record<string, string> = {};
     const root = { setAttribute: (name: string, value: string) => (attributes[name] = value) };
     applyMode("dark", root);
@@ -76,9 +84,31 @@ describe("toggling", () => {
   });
 });
 
+describe("watchDevice", () => {
+  it("calls back when the device changes and stops when told to", () => {
+    const listeners = new Set<() => void>();
+    const media = {
+      addEventListener: (_type: "change", listener: () => void) => void listeners.add(listener),
+      removeEventListener: (_type: "change", listener: () => void) =>
+        void listeners.delete(listener),
+    };
+    const onChange = vi.fn();
+    const stop = watchDevice(media, onChange);
+    listeners.forEach((listener) => listener());
+    expect(onChange).toHaveBeenCalledTimes(1);
+    stop();
+    expect(listeners.size).toBe(0);
+  });
+});
+
 describe("head script", () => {
   it("reads the same storage key as theme.ts", () => {
     expect(indexHtml).toContain(`getItem("${THEME_STORAGE_KEY}")`);
+  });
+
+  it("also resolves System before first paint", () => {
+    expect(indexHtml).toContain("prefers-color-scheme: dark");
+    expect(indexHtml).toContain('"system"');
   });
 });
 

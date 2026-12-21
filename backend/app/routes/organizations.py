@@ -5,7 +5,7 @@ from sqlalchemy.engine import Connection
 from .. import clock, queries, rules
 from ..db import insert_id, organizations
 from ..schemas import OrganizationCreate, OrganizationUpdate
-from .deps import get_conn
+from .deps import User, current_user, get_conn
 
 router = APIRouter()
 
@@ -34,10 +34,17 @@ def list_all(conn: Connection = Depends(get_conn)):
 
 
 @router.post("/organizations", status_code=201)
-def create(body: OrganizationCreate, conn: Connection = Depends(get_conn)):
+def create(
+    body: OrganizationCreate,
+    conn: Connection = Depends(get_conn),
+    user: User = Depends(current_user),
+):
     _check_unique(conn, body.name)
     new_id = insert_id(
-        conn, insert(organizations).values(**body.model_dump(), created_at=clock.now())
+        conn,
+        insert(organizations).values(
+            **body.model_dump(), created_at=clock.now(), **user.as_creator()
+        ),
     )
     return _detail(conn, new_id)
 
@@ -48,13 +55,22 @@ def get_one(org_id: int, conn: Connection = Depends(get_conn)):
 
 
 @router.patch("/organizations/{org_id}")
-def edit(org_id: int, body: OrganizationUpdate, conn: Connection = Depends(get_conn)):
+def edit(
+    org_id: int,
+    body: OrganizationUpdate,
+    conn: Connection = Depends(get_conn),
+    user: User = Depends(current_user),
+):
     queries.get_org_row(conn, org_id)
     values = body.model_dump(exclude_unset=True)
     if "name" in values:
         _check_unique(conn, values["name"], exclude_id=org_id)
     if values:
-        conn.execute(update(organizations).where(organizations.c.id == org_id).values(**values))
+        conn.execute(
+            update(organizations)
+            .where(organizations.c.id == org_id)
+            .values(**values, **user.as_editor())
+        )
     return _detail(conn, org_id)
 
 

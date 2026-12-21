@@ -8,13 +8,17 @@ from sqlalchemy import and_, func, or_, select
 from sqlalchemy.engine import Connection
 
 from . import rules
-from .db import activities, contacts, deals, organizations
+from .db import AUTHOR_COLUMNS, activities, contacts, deals, organizations
 
 
 def full_name(first: Optional[str], last: Optional[str]) -> Optional[str]:
     if first is None:
         return None
     return f"{first} {last}"
+
+
+def authors(row) -> dict:
+    return {name: getattr(row, name) for name in AUTHOR_COLUMNS}
 
 
 def not_found(what: str) -> HTTPException:
@@ -32,6 +36,7 @@ def org_dict(row) -> dict:
         "industry": row.industry,
         "notes": row.notes,
         "created_at": row.created_at,
+        **authors(row),
     }
 
 
@@ -79,6 +84,7 @@ def contact_dict(row) -> dict:
         "job_title": row.job_title,
         "status": row.status,
         "created_at": row.created_at,
+        **authors(row),
     }
 
 
@@ -139,6 +145,7 @@ def deal_dict(row, today: date) -> dict:
         "position": row.position,
         "is_late": rules.is_late(row.stage, row.close_date, today),
         "created_at": row.created_at,
+        **authors(row),
     }
 
 
@@ -195,6 +202,7 @@ def activity_dict(row) -> dict:
         "occurred_at": row.occurred_at,
         "follow_up_date": row.follow_up_date,
         "done": bool(row.done),
+        **authors(row),
     }
 
 

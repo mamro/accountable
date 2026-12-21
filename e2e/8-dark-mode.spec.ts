@@ -1,8 +1,7 @@
 import path from "node:path";
+import type { Page } from "@playwright/test";
 import { expect, shot, test } from "./fixtures";
 
-const TOGGLE_TO_DARK = "Switch to dark mode";
-const TOGGLE_TO_LIGHT = "Switch to light mode";
 const PROOF_DIR = path.resolve(__dirname, "..", "docs", "changes", "dark-mode");
 
 // Dark token values from frontend/src/styles.css, as the browser reports them.
@@ -14,29 +13,49 @@ const DARK = {
   error: "rgb(240, 138, 122)",
   onFilled: "rgb(13, 25, 34)",
 };
+const LIGHT_PAGE = "rgb(241, 243, 243)";
 
 const SECTIONS = ["/", "/organizations", "/contacts", "/deals", "/pipeline"];
 
-test("a first visit is light, with a toggle that offers dark mode", async ({ page }) => {
+type Choice = "Light" | "Dark" | "System";
+
+async function choose(page: Page, choice: Choice) {
+  await page.getByRole("button", { name: "Account menu" }).click();
+  await page.getByRole("menuitemradio", { name: choice }).click();
+}
+
+const theme = (page: Page) => page.locator("html");
+
+test("a first visit is light, with no theme toggle in the sidebar", async ({ page }) => {
   await page.goto("/");
-  await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
-  await expect(page.getByRole("button", { name: TOGGLE_TO_DARK })).toBeVisible();
+  await expect(theme(page)).toHaveAttribute("data-theme", "light");
+  await expect(page.getByRole("button", { name: /Switch to (dark|light) mode/ })).toHaveCount(0);
+  await expect(page.getByRole("navigation", { name: "Main" })).toBeVisible();
 });
 
-test("the toggle switches to dark and back", async ({ page }) => {
+test("the menu's Light and Dark switch the app", async ({ page }) => {
   await page.goto("/");
-  await page.getByRole("button", { name: TOGGLE_TO_DARK }).click();
-  await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+  await choose(page, "Dark");
+  await expect(theme(page)).toHaveAttribute("data-theme", "dark");
   await expect(page.locator("body")).toHaveCSS("background-color", DARK.page);
-  await page.getByRole("button", { name: TOGGLE_TO_LIGHT }).click();
-  await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
-  await expect(page.locator("body")).toHaveCSS("background-color", "rgb(241, 243, 243)");
-  await expect(page.getByRole("button", { name: TOGGLE_TO_DARK })).toBeVisible();
+  await choose(page, "Light");
+  await expect(theme(page)).toHaveAttribute("data-theme", "light");
+  await expect(page.locator("body")).toHaveCSS("background-color", LIGHT_PAGE);
+});
+
+test("the menu marks the current choice", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Account menu" }).click();
+  await expect(page.getByRole("menuitemradio", { name: "Light" })).toBeChecked();
+  await page.getByRole("menuitemradio", { name: "System" }).click();
+  await page.getByRole("button", { name: "Account menu" }).click();
+  await expect(page.getByRole("menuitemradio", { name: "System" })).toBeChecked();
+  await expect(page.getByRole("menuitemradio", { name: "Light" })).not.toBeChecked();
 });
 
 test("the choice survives a reload, and is set before the app mounts", async ({ page }) => {
   await page.goto("/");
-  await page.getByRole("button", { name: TOGGLE_TO_DARK }).click();
+  await choose(page, "Dark");
 
   let releaseApp = () => {};
   const appHeld = new Promise<void>((resolve) => (releaseApp = resolve));
@@ -53,34 +72,88 @@ test("the choice survives a reload, and is set before the app mounts", async ({ 
   expect(beforeMount).toEqual({ theme: "dark", rootChildren: 0 });
 
   releaseApp();
-  await expect(page.getByRole("button", { name: TOGGLE_TO_LIGHT })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Account menu" })).toBeVisible();
+  await expect(theme(page)).toHaveAttribute("data-theme", "dark");
 });
 
-test("the toggle works from the keyboard, with a visible focus ring", async ({ page }) => {
+test("a theme saved by the old toggle still works", async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem("accountable-theme", "dark"));
   await page.goto("/");
-  await page.keyboard.press("Tab");
-  const toggle = page.getByRole("button", { name: TOGGLE_TO_DARK });
-  await expect(toggle).toBeFocused();
-  await expect(toggle).toHaveCSS("outline-style", "solid");
-  await expect(toggle).toHaveCSS("outline-width", "2px");
+  await expect(theme(page)).toHaveAttribute("data-theme", "dark");
+});
+
+test.describe("System", () => {
+  test("follows the device, including when it changes while the app is open", async ({ page }) => {
+    await page.emulateMedia({ colorScheme: "dark" });
+    await page.goto("/");
+    await choose(page, "System");
+    await expect(theme(page)).toHaveAttribute("data-theme", "dark");
+    await page.emulateMedia({ colorScheme: "light" });
+    await expect(theme(page)).toHaveAttribute("data-theme", "light");
+    await page.emulateMedia({ colorScheme: "dark" });
+    await expect(theme(page)).toHaveAttribute("data-theme", "dark");
+  });
+
+  test("is applied before the app mounts after a reload", async ({ page }) => {
+    await page.emulateMedia({ colorScheme: "dark" });
+    await page.goto("/");
+    await choose(page, "System");
+    await page.reload();
+    await expect(theme(page)).toHaveAttribute("data-theme", "dark");
+  });
+
+  test("is ignored by Light and Dark", async ({ page }) => {
+    await page.emulateMedia({ colorScheme: "dark" });
+    await page.goto("/");
+    await expect(theme(page)).toHaveAttribute("data-theme", "light");
+    await choose(page, "Light");
+    await page.emulateMedia({ colorScheme: "light" });
+    await page.emulateMedia({ colorScheme: "dark" });
+    await expect(theme(page)).toHaveAttribute("data-theme", "light");
+  });
+});
+
+test("the menu opens and closes with the keyboard and returns focus to its button", async ({
+  page,
+}) => {
+  await page.goto("/");
+  const button = page.getByRole("button", { name: "Account menu" });
+  await button.focus();
+  await expect(button).toHaveCSS("outline-style", "solid");
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("menu")).toBeVisible();
+  await expect(page.getByRole("menu")).toContainText("ana@example.com");
+  await expect(page.getByRole("menuitemradio", { name: "Light" })).toBeFocused();
+  await page.keyboard.press("ArrowDown");
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("menu")).toHaveCount(0);
+  await expect(button).toBeFocused();
 
   await page.keyboard.press("Enter");
-  await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
-  await page.keyboard.press("Space");
-  await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
+  await expect(page.getByRole("menuitemradio", { name: "Light" })).toBeFocused();
+  await page.keyboard.press("ArrowDown");
+  await expect(page.getByRole("menuitemradio", { name: "Dark" })).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(theme(page)).toHaveAttribute("data-theme", "dark");
+  await expect(button).toBeFocused();
 });
 
-test("the toggle is on every section", async ({ page }) => {
+test("the button shows the person's initials", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.getByRole("button", { name: "Account menu" })).toHaveText("AN");
+});
+
+test("the menu is on every section", async ({ page }) => {
   for (const url of SECTIONS) {
     await page.goto(url);
-    await expect(page.getByRole("button", { name: TOGGLE_TO_DARK })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Account menu" })).toBeVisible();
   }
 });
 
 test.describe("dark mode surfaces", () => {
   test.beforeEach(async ({ page }) => {
     await page.goto("/");
-    await page.getByRole("button", { name: TOGGLE_TO_DARK }).click();
+    await choose(page, "Dark");
   });
 
   test("a dialog and its form use the raised dark colours", async ({ page }) => {
@@ -116,12 +189,30 @@ test.describe("dark mode surfaces", () => {
     const line = page.getByTestId("revenue-chart").locator("path.recharts-line-curve");
     await expect(line).toHaveCSS("stroke", "rgb(117, 213, 232)");
   });
+
+  test("the menu and the search results use the raised dark colours", async ({ page }) => {
+    await page.getByRole("button", { name: "Account menu" }).click();
+    await expect(page.getByRole("menu")).toHaveCSS("background-color", DARK.raised);
+    await page.keyboard.press("Escape");
+    await page.getByRole("combobox", { name: "Search all records" }).fill("north");
+    await expect(page.getByRole("listbox")).toHaveCSS("background-color", DARK.surface);
+  });
+
+  test("the sign-in screen is dark too", async ({ page }) => {
+    await page.getByRole("button", { name: "Account menu" }).click();
+    await page.getByRole("menuitem", { name: "Sign out" }).click();
+    await expect(page.getByRole("form", { name: "Sign in" })).toHaveCSS(
+      "background-color",
+      DARK.surface,
+    );
+    await expect(page.locator("body")).toHaveCSS("background-color", DARK.page);
+  });
 });
 
 test("screenshots of the dashboard and the pipeline in both modes", async ({ page }) => {
   await page.goto("/");
-  for (const mode of ["light", "dark"]) {
-    if (mode === "dark") await page.getByRole("button", { name: TOGGLE_TO_DARK }).click();
+  for (const mode of ["Light", "Dark"] as const) {
+    await choose(page, mode);
     for (const [name, url] of [
       ["dashboard", "/"],
       ["pipeline", "/pipeline"],
@@ -129,7 +220,7 @@ test("screenshots of the dashboard and the pipeline in both modes", async ({ pag
       await page.goto(url);
       await page.waitForLoadState("networkidle");
       await expect(page.getByText("Loading…")).toHaveCount(0);
-      await shot(page, `${name}-${mode}`, PROOF_DIR);
+      await shot(page, `${name}-${mode.toLowerCase()}`, PROOF_DIR);
     }
   }
 });

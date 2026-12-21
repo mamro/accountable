@@ -4,13 +4,21 @@ export type { Stage };
 export type ContactStatus = "lead" | "qualified" | "customer";
 export type ActivityType = "note" | "call" | "email" | "stage_change";
 
+/** Who added and who last changed a record. All null for the sample data. */
+export interface Authored {
+  created_by_id: string | null;
+  created_by_email: string | null;
+  updated_by_id: string | null;
+  updated_by_email: string | null;
+}
+
 export interface Meta {
   stages: Stage[];
   contact_statuses: ContactStatus[];
   activity_types: ActivityType[];
 }
 
-export interface Activity {
+export interface Activity extends Authored {
   id: number;
   type: ActivityType;
   contact_id: number | null;
@@ -23,7 +31,7 @@ export interface Activity {
   done: boolean;
 }
 
-export interface Deal {
+export interface Deal extends Authored {
   id: number;
   name: string;
   organization_id: number;
@@ -44,7 +52,7 @@ export interface DealDetail extends Deal {
   timeline: Activity[];
 }
 
-export interface Contact {
+export interface Contact extends Authored {
   id: number;
   organization_id: number;
   organization_name: string;
@@ -63,7 +71,7 @@ export interface ContactDetail extends Contact {
   timeline: Activity[];
 }
 
-export interface Organization {
+export interface Organization extends Authored {
   id: number;
   name: string;
   website: string | null;

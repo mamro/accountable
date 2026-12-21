@@ -5,7 +5,7 @@ from sqlalchemy.engine import Connection
 from .. import clock, queries
 from ..db import activities, contacts, deals, insert_id
 from ..schemas import ActivityCreate, ActivityUpdate
-from .deps import get_conn
+from .deps import User, current_user, get_conn
 
 router = APIRouter()
 
@@ -23,7 +23,11 @@ def _check_contact(conn: Connection, contact_id: int) -> None:
 
 
 @router.post("/activities", status_code=201)
-def create(body: ActivityCreate, conn: Connection = Depends(get_conn)):
+def create(
+    body: ActivityCreate,
+    conn: Connection = Depends(get_conn),
+    user: User = Depends(current_user),
+):
     values = body.model_dump()
     if values["contact_id"] is None and values["deal_id"] is None:
         raise HTTPException(422, detail="Log the activity on a contact or a deal.")
@@ -36,12 +40,17 @@ def create(body: ActivityCreate, conn: Connection = Depends(get_conn)):
     values["occurred_at"] = values["occurred_at"] or clock.now()
     if values["follow_up_date"] is None:
         values["done"] = False
-    new_id = insert_id(conn, insert(activities).values(**values))
+    new_id = insert_id(conn, insert(activities).values(**values, **user.as_creator()))
     return queries.activity_dict(queries.get_activity_row(conn, new_id))
 
 
 @router.patch("/activities/{activity_id}")
-def edit(activity_id: int, body: ActivityUpdate, conn: Connection = Depends(get_conn)):
+def edit(
+    activity_id: int,
+    body: ActivityUpdate,
+    conn: Connection = Depends(get_conn),
+    user: User = Depends(current_user),
+):
     row = queries.get_activity_row(conn, activity_id)
     if row.type == "stage_change":
         raise HTTPException(
@@ -62,7 +71,11 @@ def edit(activity_id: int, body: ActivityUpdate, conn: Connection = Depends(get_
     if follow is None:
         values["done"] = False
     if values:
-        conn.execute(update(activities).where(activities.c.id == activity_id).values(**values))
+        conn.execute(
+            update(activities)
+            .where(activities.c.id == activity_id)
+            .values(**values, **user.as_editor())
+        )
     return queries.activity_dict(queries.get_activity_row(conn, activity_id))
 
 

@@ -10,6 +10,7 @@ from typing import Optional, TypedDict
 from sqlalchemy import and_, delete, func, insert, or_, select, update
 from sqlalchemy.engine import Connection
 
+from .auth import User
 from .db import activities, contacts, deals, organizations
 
 
@@ -108,7 +109,9 @@ def positions(conn: Connection, stages: list[str]) -> dict[int, tuple[str, int]]
 # ---- stage changes ----------------------------------------------------------
 
 
-def log_stage_change(conn: Connection, deal_id: int, old: str, new: str, now: str) -> None:
+def log_stage_change(
+    conn: Connection, deal_id: int, old: str, new: str, now: str, user: User
+) -> None:
     conn.execute(
         insert(activities).values(
             type="stage_change",
@@ -118,6 +121,7 @@ def log_stage_change(conn: Connection, deal_id: int, old: str, new: str, now: st
             occurred_at=now,
             follow_up_date=None,
             done=False,
+            **user.as_creator(),
         )
     )
 
@@ -128,6 +132,7 @@ def apply_stage_change(
     new_stage: str,
     today: date,
     now: str,
+    user: User,
     probability: Optional[int] = None,
     close_date: Optional[str] = None,
     index: Optional[int] = None,
@@ -136,13 +141,14 @@ def apply_stage_change(
     only passed when the request set them by hand."""
     values = {
         "probability": probability if probability is not None else default_probability(new_stage),
+        **user.as_editor(),
     }
     if close_date is not None:
         values["close_date"] = close_date
     elif not is_open(new_stage):
         values["close_date"] = today.isoformat()
     conn.execute(update(deals).where(deals.c.id == deal.id).values(**values))
-    log_stage_change(conn, deal.id, deal.stage, new_stage, now)
+    log_stage_change(conn, deal.id, deal.stage, new_stage, now, user)
     place(conn, deal.id, new_stage, index)
     renumber(conn, deal.stage)
 

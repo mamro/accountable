@@ -6,8 +6,9 @@
     "frontend"
   ],
   "scripts": {
-    "dev": "concurrently -k -n api,web -c gray,blue \"uv run python -m uvicorn backend.app.main:create_app --factory --host 127.0.0.1 --port 8000\" \"npm run dev -w frontend\"",
-    "seed": "uv run python -m backend.app.seed",
+    "dev": "concurrently -k -n api,web -c gray,blue \"uv run --env-file .env python -m uvicorn backend.app.main:create_app --factory --host 127.0.0.1 --port 8000\" \"npm run dev -w frontend\"",
+    "serve": "npm run build -w frontend && uv run --env-file .env python -m uvicorn backend.app.main:create_app --factory --host 127.0.0.1 --port 8000",
+    "seed": "uv run --env-file .env python -m backend.app.seed",
     "test": "npm run test:web && npm run test:api && npm run test:e2e",
     "test:web": "npm run test:coverage -w frontend",
     "test:api": "uv run python -m pytest backend/tests --cov --cov-fail-under=80",

@@ -5,7 +5,7 @@ from sqlalchemy.engine import Connection
 from .. import clock, queries, rules
 from ..db import contacts, insert_id, organizations
 from ..schemas import ContactCreate, ContactUpdate
-from .deps import get_conn
+from .deps import User, current_user, get_conn
 
 router = APIRouter()
 
@@ -29,9 +29,16 @@ def list_all(conn: Connection = Depends(get_conn)):
 
 
 @router.post("/contacts", status_code=201)
-def create(body: ContactCreate, conn: Connection = Depends(get_conn)):
+def create(
+    body: ContactCreate,
+    conn: Connection = Depends(get_conn),
+    user: User = Depends(current_user),
+):
     _check_org(conn, body.organization_id)
-    new_id = insert_id(conn, insert(contacts).values(**body.model_dump(), created_at=clock.now()))
+    new_id = insert_id(
+        conn,
+        insert(contacts).values(**body.model_dump(), created_at=clock.now(), **user.as_creator()),
+    )
     return _detail(conn, new_id)
 
 
@@ -41,7 +48,12 @@ def get_one(contact_id: int, conn: Connection = Depends(get_conn)):
 
 
 @router.patch("/contacts/{contact_id}")
-def edit(contact_id: int, body: ContactUpdate, conn: Connection = Depends(get_conn)):
+def edit(
+    contact_id: int,
+    body: ContactUpdate,
+    conn: Connection = Depends(get_conn),
+    user: User = Depends(current_user),
+):
     row = queries.get_contact_row(conn, contact_id)
     values = body.model_dump(exclude_unset=True)
     new_org = values.get("organization_id")
@@ -58,7 +70,9 @@ def edit(contact_id: int, body: ContactUpdate, conn: Connection = Depends(get_co
                 ),
             )
     if values:
-        conn.execute(update(contacts).where(contacts.c.id == contact_id).values(**values))
+        conn.execute(
+            update(contacts).where(contacts.c.id == contact_id).values(**values, **user.as_editor())
+        )
     return _detail(conn, contact_id)
 
 

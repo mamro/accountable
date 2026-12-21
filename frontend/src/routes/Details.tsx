@@ -8,7 +8,7 @@ import { Money } from "../components/Money";
 import { LatePill, StagePill, StatusPill, useIsLate } from "../components/Pills";
 import { LoadError, Loading, PageTitle } from "../components/Shell";
 import { ContactsTable, DealsTable } from "../components/tables";
-import { Timeline } from "../components/Timeline";
+import { AuthorLines, Timeline } from "../components/Timeline";
 import { formatDate } from "../lib/dates";
 import { formatPercent } from "../lib/money";
 import { NotFound } from "./NotFound";
@@ -91,6 +91,7 @@ export function OrganizationPage() {
       >
         {data.name}
       </PageTitle>
+      <AuthorLines record={data} className="-mt-2 mb-3" />
       <div className="panel p-5">
         <Facts
           items={[
@@ -152,6 +153,7 @@ export function ContactPage() {
       >
         {data.name}
       </PageTitle>
+      <AuthorLines record={data} className="-mt-2 mb-3" />
       <div className="panel p-5">
         <Facts
           items={[
@@ -250,6 +252,7 @@ export function DealPage() {
       >
         {data.name}
       </PageTitle>
+      <AuthorLines record={data} className="-mt-2 mb-3" />
       <div className="panel p-5">
         <Facts
           items={[

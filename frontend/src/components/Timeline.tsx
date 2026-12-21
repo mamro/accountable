@@ -1,7 +1,8 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { useToggleDone } from "../api/hooks";
-import type { Activity } from "../api/types";
+import type { Activity, Authored } from "../api/types";
+import { authorLines } from "../lib/author";
 import { formatDate, formatDateTime, todayISO } from "../lib/dates";
 import { Check } from "./Check";
 import { DeleteActivityDialog } from "./DeleteDialog";
@@ -26,6 +27,17 @@ export function ActivityIcon({ type }: { type: string }) {
     <span className="ring">
       <Icon name={ACTIVITY_ICON[type] ?? "note"} />
     </span>
+  );
+}
+
+/** "Added by …" and, when someone else changed it later, "Last changed by …". */
+export function AuthorLines({ record, className = "" }: { record: Authored; className?: string }) {
+  return (
+    <div className={`text-xs text-muted ${className}`} data-testid="author-lines">
+      {authorLines(record).map((line) => (
+        <p key={line}>{line}</p>
+      ))}
+    </div>
   );
 }
 
@@ -64,6 +76,7 @@ export function Timeline({
                   ) : null}
                 </div>
                 <p className="mt-0.5 text-ink">{a.description}</p>
+                <AuthorLines record={a} className="mt-0.5" />
                 {a.follow_up_date ? (
                   <div className="mt-1.5 flex items-center gap-2 text-sm">
                     <Check

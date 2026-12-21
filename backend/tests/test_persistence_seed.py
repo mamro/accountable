@@ -1,15 +1,13 @@
 from datetime import date, timedelta
 
-from fastapi.testclient import TestClient
-
 from backend.app.main import create_app
 from backend.app.seed import reset_database
 
-from .conftest import TODAY
+from .conftest import TODAY, signed_in
 
 
-def test_data_survives_app_recreation(db_path):
-    with TestClient(create_app(db_path)) as c:
+def test_data_survives_app_recreation(test_auth, db_path):
+    with signed_in(create_app(db_path)) as c:
         org = c.post("/api/organizations", json={"name": "Persistent Co"}).json()["id"]
         c.post(
             "/api/deals",
@@ -21,29 +19,28 @@ def test_data_survives_app_recreation(db_path):
             },
         )
         n_orgs = len(c.get("/api/organizations").json())
-    with TestClient(create_app(db_path)) as again:
+    with signed_in(create_app(db_path)) as again:
         orgs = again.get("/api/organizations").json()
         assert len(orgs) == n_orgs
         assert any(o["name"] == "Persistent Co" for o in orgs)
         assert any(d["name"] == "Kept" for d in again.get("/api/deals").json())
 
 
-def test_sample_data_loads_only_for_a_new_database(db_path):
-    with TestClient(create_app(db_path)) as c:
-        first = len(c.get("/api/deals").json())
-        for d in c.get("/api/deals").json():
-            c.delete(f"/api/deals/{d['id']}")
-    with TestClient(create_app(db_path)) as again:
-        assert first == 32
-        assert again.get("/api/deals").json() == []
+def test_app_never_loads_sample_data_by_itself(test_auth, db_path):
+    with signed_in(create_app(db_path)) as c:
+        assert c.get("/api/deals").json() == []
 
 
-def test_reset_brings_back_sample_data(db_path):
-    with TestClient(create_app(db_path)) as c:
-        c.delete(f"/api/organizations/{c.get('/api/organizations').json()[0]['id']}")
-    reset_database(db_path, date.fromisoformat(TODAY))
-    with TestClient(create_app(db_path)) as c:
-        assert len(c.get("/api/organizations").json()) == 10
+def test_reset_brings_back_sample_data(client, db_path):
+    client.delete(f"/api/organizations/{client.get('/api/organizations').json()[0]['id']}")
+    reset_database(client.app.state.engine, date.fromisoformat(TODAY))
+    assert len(client.get("/api/organizations").json()) == 10
+    assert len(client.get("/api/deals").json()) == 32
+
+
+def test_reset_twice_gives_the_same_data(client):
+    reset_database(client.app.state.engine, date.fromisoformat(TODAY))
+    assert len(client.get("/api/contacts").json()) == 28
 
 
 def test_seed_counts_and_spread(client):

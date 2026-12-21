@@ -1,7 +1,7 @@
 import { execFileSync } from "node:child_process";
 import type { Page } from "@playwright/test";
 import { E2E_DB, TODAY } from "../playwright.config";
-import { API, expect, test, withFreshApiProcess } from "./fixtures";
+import { API, USERS, expect, test, tokensFor, withFreshApiProcess } from "./fixtures";
 
 const table = (page: Page, name: string) => page.getByRole("table", { name });
 
@@ -162,20 +162,22 @@ test("changes survive a restart, and the reset command brings the sample data ba
   await page.getByRole("button", { name: "Save" }).click();
   await expect(page.getByRole("link", { name: "Persistent Partners" })).toBeVisible();
 
+  const headers = { Authorization: `Bearer ${(await tokensFor(request, USERS.ana)).access_token}` };
+
   // A brand new API process on the same file sees the change.
   await withFreshApiProcess(8102, async (base) => {
-    const orgs = await (await fetch(`${base}/api/organizations`)).json();
+    const orgs = await (await fetch(`${base}/api/organizations`, { headers })).json();
     expect(orgs.map((o: { name: string }) => o.name)).toContain("Persistent Partners");
   });
 
   // The seed command (what `npm run seed` runs) puts the sample data back.
   const out = execFileSync("uv", ["run", "python", "-m", "backend.app.seed"], {
-    env: { ...process.env, ACCOUNTABLE_DB: E2E_DB, ACCOUNTABLE_TODAY: TODAY },
+    env: { ...process.env, DATABASE_URL: "", ACCOUNTABLE_DB: E2E_DB, ACCOUNTABLE_TODAY: TODAY },
     shell: process.platform === "win32",
     encoding: "utf8",
   });
   expect(out).toContain("10 organizations");
-  const orgs = await (await request.get(`${API}/api/organizations`)).json();
+  const orgs = await (await request.get(`${API}/api/organizations`, { headers })).json();
   expect(orgs).toHaveLength(10);
   expect(orgs.map((o: { name: string }) => o.name)).not.toContain("Persistent Partners");
   await page.reload();

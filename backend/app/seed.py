@@ -1,25 +1,21 @@
 """Sample data. Dates are relative to `today`, so there are always late deals and overdue follow-ups.
 
 `npm run seed` runs this file: it wipes the database and loads the sample data again.
+The app never loads the sample data by itself.
 """
 
 import calendar
+import sys
 from datetime import date, datetime, timedelta, timezone
 
-from sqlalchemy import insert
-from sqlalchemy.engine import Connection
+from sqlalchemy import delete, insert
+from sqlalchemy.engine import Connection, Engine
+
+from backend import migrations
 
 from . import clock
-from .db import (
-    activities,
-    contacts,
-    deals,
-    insert_id,
-    make_engine,
-    metadata,
-    organizations,
-    resolve_db_path,
-)
+from .db import activities, contacts, deals, insert_id, make_engine, metadata, organizations
+from .settings import load_settings
 from .rules import default_probability, stage_label
 
 ORGS = [
@@ -431,17 +427,27 @@ def _add_follow_ups(contact_only: list[dict], deal_linked: list[dict], today: da
         item["days_ago"] = max(item["days_ago"], -offset + 3)
 
 
-def reset_database(path=None, today: date | None = None) -> dict:
-    """Delete every table's data and load the sample data again."""
-    engine = make_engine(resolve_db_path(path))
-    metadata.drop_all(engine)
-    metadata.create_all(engine)
+def reset_database(engine: Engine, today: date | None = None) -> dict:
+    """Migrate, delete every row (children first) and load the sample data again."""
+    migrations.run(engine)
     with engine.begin() as conn:
-        counts = load_seed(conn, today or clock.today())
+        for table in reversed(metadata.sorted_tables):
+            conn.execute(delete(table))
+        return load_seed(conn, today or clock.today())
+
+
+def main(argv: list[str]) -> int:
+    settings = load_settings()
+    engine = make_engine(settings)
+    if not settings.is_sqlite and "--yes" not in argv:
+        print(f"This would delete all data in {engine.url.render_as_string()}")
+        print("Run it again with --yes to go ahead.")
+        return 1
+    counts = reset_database(engine)
     engine.dispose()
-    return counts
+    print("Sample data loaded:", ", ".join(f"{n} {k}" for k, n in counts.items()))
+    return 0
 
 
 if __name__ == "__main__":
-    result = reset_database()
-    print("Sample data loaded:", ", ".join(f"{n} {k}" for k, n in result.items()))
+    sys.exit(main(sys.argv[1:]))

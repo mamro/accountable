@@ -10,7 +10,10 @@
       // The key matches THEME_STORAGE_KEY in src/lib/theme.ts.
       try {
         var saved = localStorage.getItem("accountable-theme");
-        document.documentElement.setAttribute("data-theme", saved === "dark" ? "dark" : "light");
+        var dark =
+          saved === "dark" ||
+          (saved === "system" && window.matchMedia("(prefers-color-scheme: dark)").matches);
+        document.documentElement.setAttribute("data-theme", dark ? "dark" : "light");
       } catch (error) {
         document.documentElement.setAttribute("data-theme", "light");
       }

@@ -4,9 +4,10 @@ import re
 from datetime import date
 from typing import Literal, Optional
 
-from pydantic import BaseModel, ConfigDict, field_validator
+from pydantic import BaseModel, ConfigDict, field_validator, model_validator
 
 from .clock import normalize_timestamp
+from .db import AUTHOR_COLUMNS
 
 StageId = Literal["new", "qualified", "proposal", "negotiation", "won", "lost"]
 ContactStatus = Literal["lead", "qualified", "customer"]
@@ -40,6 +41,14 @@ def _check_date(value: Optional[str], label: str) -> Optional[str]:
 
 class Strict(BaseModel):
     model_config = ConfigDict(extra="forbid")
+
+    @model_validator(mode="before")
+    @classmethod
+    def _ignore_author_fields(cls, data):
+        """Who added or changed a record comes from the signed-in user, never from the request."""
+        if isinstance(data, dict):
+            return {k: v for k, v in data.items() if k not in AUTHOR_COLUMNS}
+        return data
 
 
 def _reject_null(value):

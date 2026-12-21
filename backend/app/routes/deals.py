@@ -5,7 +5,7 @@ from sqlalchemy.engine import Connection
 from .. import clock, queries, rules
 from ..db import contacts, deals, insert_id, organizations
 from ..schemas import DealCreate, DealMove, DealUpdate
-from .deps import get_conn
+from .deps import User, current_user, get_conn
 
 router = APIRouter()
 
@@ -33,12 +33,19 @@ def list_all(conn: Connection = Depends(get_conn)):
 
 
 @router.post("/deals", status_code=201)
-def create(body: DealCreate, conn: Connection = Depends(get_conn)):
+def create(
+    body: DealCreate,
+    conn: Connection = Depends(get_conn),
+    user: User = Depends(current_user),
+):
     _check_links(conn, body.organization_id, body.contact_id)
     values = body.model_dump(exclude={"position"})
     if values["probability"] is None:
         values["probability"] = rules.default_probability(body.stage)
-    new_id = insert_id(conn, insert(deals).values(**values, position=0, created_at=clock.now()))
+    new_id = insert_id(
+        conn,
+        insert(deals).values(**values, position=0, created_at=clock.now(), **user.as_creator()),
+    )
     rules.place(conn, new_id, body.stage, body.position)
     return _detail(conn, new_id)
 
@@ -49,7 +56,12 @@ def get_one(deal_id: int, conn: Connection = Depends(get_conn)):
 
 
 @router.patch("/deals/{deal_id}")
-def edit(deal_id: int, body: DealUpdate, conn: Connection = Depends(get_conn)):
+def edit(
+    deal_id: int,
+    body: DealUpdate,
+    conn: Connection = Depends(get_conn),
+    user: User = Depends(current_user),
+):
     row = queries.get_deal_row(conn, deal_id)
     values = body.model_dump(exclude_unset=True)
     if (
@@ -76,33 +88,45 @@ def edit(deal_id: int, body: DealUpdate, conn: Connection = Depends(get_conn)):
         values.pop("probability", None)
         values.pop("close_date", None)
         if values:
-            conn.execute(update(deals).where(deals.c.id == deal_id).values(**values))
+            conn.execute(
+                update(deals).where(deals.c.id == deal_id).values(**values, **user.as_editor())
+            )
         rules.apply_stage_change(
             conn,
             row,
             new_stage,
             clock.today(),
             clock.now(),
+            user,
             probability=hand_prob,
             close_date=hand_close,
         )
     elif values:
-        conn.execute(update(deals).where(deals.c.id == deal_id).values(**values))
+        conn.execute(
+            update(deals).where(deals.c.id == deal_id).values(**values, **user.as_editor())
+        )
     return _detail(conn, deal_id)
 
 
 @router.post("/deals/{deal_id}/move")
-def move(deal_id: int, body: DealMove, conn: Connection = Depends(get_conn)):
+def move(
+    deal_id: int,
+    body: DealMove,
+    conn: Connection = Depends(get_conn),
+    user: User = Depends(current_user),
+):
     row = queries.get_deal_row(conn, deal_id)
     before = rules.positions(conn, list({row.stage, body.stage}))
     if body.stage == row.stage:
         rules.place(conn, deal_id, body.stage, body.index)
     else:
         rules.apply_stage_change(
-            conn, row, body.stage, clock.today(), clock.now(), index=body.index
+            conn, row, body.stage, clock.today(), clock.now(), user, index=body.index
         )
     after = rules.positions(conn, list({row.stage, body.stage}))
     changed = [i for i, pos in after.items() if before.get(i) != pos]
+    if deal_id in changed:
+        conn.execute(update(deals).where(deals.c.id == deal_id).values(**user.as_editor()))
     return queries.list_deals(conn, clock.today(), ids=changed)
 
 
