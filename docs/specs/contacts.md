@@ -14,6 +14,8 @@ Part of the Accountable spec. The index is in `docs/spec.md`. Screens and fields
 | job_title | text | optional |
 | status | text, required | `lead`, `qualified` or `customer`; new records default to `lead` |
 | created_at | timestamp | |
+| created_by_id, created_by_email | text | who added it; empty only for sample data (see `auth.md`) |
+| updated_by_id, updated_by_email | text | who last changed it; empty only for sample data |
 
 ## Table
 

@@ -4,11 +4,13 @@ Part of the Accountable spec. The index is in `docs/spec.md`. JSON over HTTP.
 
 ## API
 
-JSON over HTTP, all under `/api`. The frontend never touches the database. Errors are `{ "detail": "..." }` with 404, 409 or 422.
+JSON over HTTP, all under `/api`. The frontend never touches the database. Errors are `{ "detail": "..." }` with 401, 404, 409 or 422.
+
+Every route needs a signed-in user: the request carries Supabase's access token as `Authorization: Bearer <token>`, and the backend verifies it and takes the user from it, never from the request body. Without a valid token every route answers `401` with "Sign in to continue." (see `auth.md`). Every organization, contact, deal and activity in a response carries `created_by_id`, `created_by_email`, `updated_by_id` and `updated_by_email`, all null for sample data.
 
 | Method and path | What it does |
 |---|---|
-| `GET /api/meta` | Stages (id, label, default probability, open or closed, order), contact statuses, activity types |
+| `GET /api/meta` | Stages (id, label, default probability, open or closed, order), contact statuses, activity types, and `today` (the server's date) |
 | `GET /api/organizations`, `POST` | List all; create |
 | `GET/PATCH/DELETE /api/organizations/{id}` | One (with its contacts and deals); edit; delete |
 | `GET /api/organizations/{id}/delete-preview` | Counts of what a delete removes |
@@ -22,6 +24,9 @@ JSON over HTTP, all under `/api`. The frontend never touches the database. Error
 | `POST /api/activities` | Log an activity on a contact or deal |
 | `PATCH/DELETE /api/activities/{id}` | Edit (including marking a follow-up done); delete |
 | `GET /api/dashboard` | All dashboard figures, computed by the backend |
+| `GET /api/search?q=` | The top-bar search: up to 5 matches each of organizations, contacts and deals |
+
+`GET /api/search?q=text` returns `{ organizations, contacts, deals }`, each a list of up to 5 matches ordered by name. Organizations and deals come as `{ id, name }`; contacts as `{ id, name, organization_name }`, and deals also carry `organization_name`. Matching ignores case, finds the text anywhere in an organization name, a deal name, or a contact's first name, last name or full name, treats `%` and `_` as plain characters, and behaves the same on SQLite and Postgres. A blank `q` returns three empty lists.
 
 The dashboard figures are computed on the backend in one place, so they can be checked against the data with a plain test. The pipeline board totals are computed in the browser from the deals it holds, so they change the instant a card moves. Both use the same definition of "open" and "expected revenue", and an end-to-end test checks that the board and the dashboard agree.
 

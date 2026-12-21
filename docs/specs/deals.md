@@ -16,6 +16,8 @@ Part of the Accountable spec. The index is in `docs/spec.md`. Screens and fields
 | close_date | date, required | expected date while open, actual date once won or lost |
 | position | integer, required | order within its stage, 0 at the top |
 | created_at | timestamp | |
+| created_by_id, created_by_email | text | who added it; empty only for sample data (see `auth.md`) |
+| updated_by_id, updated_by_email | text | who last changed it; empty only for sample data |
 
 ## Table
 

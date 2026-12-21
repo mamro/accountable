@@ -8,11 +8,13 @@ A small business keeps track of its customers and sales in spreadsheets, inboxes
 
 ## What Accountable is
 
-A business management system: a sales CRM that will grow into a full Business OS, including ERP. Today it is a complete sales CRM for one person, running on their own computer: a private Salesforce that does the everyday CRM essentials well. It should feel sharp, modern and professional.
+A business management system: a sales CRM that will grow into a full Business OS, including ERP. Today it is a complete sales CRM for a small team, on the web: a shared, private Salesforce that does the everyday CRM essentials well. It should feel sharp, modern and professional.
 
-It has five sections (Dashboard, Organizations, Contacts, Deals, Pipeline) and four kinds of record (organization, contact, deal, activity), described below. It ships with realistic sample data and runs locally with no internet connection. Every change is kept in a local database, and one command resets the data to the sample data.
+Everyone on the team signs in with an email and password and works on the same organizations, contacts, deals and activities. Each record shows who added it. A search box in the top bar finds any organization, contact or deal. A menu under the user's initials holds the theme (light, dark or system) and signing out.
 
-Not in the product: sign-in, user accounts or several users; a phone layout; following the device's own dark mode setting; AI features; email, calendar or phone integrations; currencies other than US dollars; reports beyond the dashboard; tags or custom fields; changing the pipeline stages; importing or exporting data.
+It has five sections (Dashboard, Organizations, Contacts, Deals, Pipeline) and four kinds of record (organization, contact, deal, activity), described below. The data lives in Postgres on Supabase, which starts with realistic sample data. The app runs as one web service on Render and needs an internet connection; the tests don't.
+
+Not in the product: roles and permissions (everyone can do everything); a sign-up page (people are added in Supabase's dashboard); signing in with Google, magic links or a password reset; moving data from the old local SQLite file; a phone layout; AI features; email, calendar or phone integrations; currencies other than US dollars; reports beyond the dashboard; tags or custom fields; changing the pipeline stages; importing or exporting data; a history of every change (only who added a record and who last changed it).
 
 ## Index
 
@@ -20,20 +22,23 @@ This file is the summary. The detail lives in one file per area in `docs/specs/`
 
 | Area | File | What it holds |
 |---|---|---|
-| Design decisions | [decisions.md](specs/decisions.md) | The twelve settled decisions |
+| Design decisions | [decisions.md](specs/decisions.md) | The settled decisions |
 | Scope | [scope.md](specs/scope.md) | Goals, non-goals and what comes later |
-| Data model and rules | [data-model.md](specs/data-model.md) | Storage conventions, stage rules, deletes, validation |
+| Data model and rules | [data-model.md](specs/data-model.md) | Storage conventions, authorship, stage rules, deletes, validation |
+| Sign-in and authorship | [auth.md](specs/auth.md) | Sign-in, sign-out, how the backend knows the user, who added and changed records |
 | Organizations | [organizations.md](specs/organizations.md) | The record, its table, its page and its form |
 | Contacts | [contacts.md](specs/contacts.md) | The record, its table, its page and its form |
 | Deals | [deals.md](specs/deals.md) | The record, its table, its page and its form |
 | Activities | [activities.md](specs/activities.md) | The record, the timeline and the log form |
-| API | [api.md](specs/api.md) | Endpoints and the dashboard figures |
-| Shell and screens | [shell.md](specs/shell.md) | Screen size, routes, sidebar, dark mode toggle |
+| API | [api.md](specs/api.md) | Endpoints, sign-in on every route, search and the dashboard figures |
+| Search | [search.md](specs/search.md) | The top-bar search and its dropdown |
+| Shell and screens | [shell.md](specs/shell.md) | Screen size, routes, sidebar, top bar, user menu and theme |
 | Tables and detail pages | [tables.md](specs/tables.md) | Search, sort, add, edit, delete; detail page layout |
 | Forms | [forms.md](specs/forms.md) | Behaviour shared by every form |
 | Dashboard | [dashboard.md](specs/dashboard.md) | The home screen and its charts |
 | Pipeline | [pipeline.md](specs/pipeline.md) | The board and drag and drop |
 | Look and feel | [look-and-feel.md](specs/look-and-feel.md) | Chosen mockup, colour tokens, dark mode, tone, accessibility |
 | Sample data | [sample-data.md](specs/sample-data.md) | What the seed creates |
-| Running it | [running.md](specs/running.md) | Commands and project layout |
+| Running it | [running.md](specs/running.md) | Commands, settings and project layout |
+| Deployment | [deployment.md](specs/deployment.md) | Render, Supabase and how the built app is served |
 | Testing | [testing.md](specs/testing.md) | What each test layer covers |

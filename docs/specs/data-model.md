@@ -4,13 +4,15 @@ Part of the Accountable spec. The index is in `docs/spec.md`. The columns of eac
 
 ## Data model
 
-SQLite file at `data/accountable.db` (already git-ignored). Overridable with the `ACCOUNTABLE_DB` environment variable, which the tests use. SQLAlchemy Core, no raw SQL. The tables are created when the database file is new, and the sample data is loaded at the same moment.
+Postgres on Supabase, reached through the `DATABASE_URL` setting. SQLAlchemy Core, no raw SQL, so the same tables and queries also run on SQLite. The tests set `ACCOUNTABLE_DB` instead, a SQLite file of their own, and never reach Supabase. The tables are created and updated by migrations that run every time the app starts and change nothing when there is nothing new. The app never loads the sample data by itself (see `sample-data.md`). The data in the old local SQLite file is not moved across.
 
-Foreign keys are declared, but SQLite ignores them unless a `PRAGMA` is run, and that would be raw SQL. So every delete cascade is written in application code, inside one transaction. This is also where the counts for the delete confirmation come from, so there is one source of truth for "what goes".
+Foreign keys are declared. SQLite ignores them unless a `PRAGMA` is run, which would be raw SQL, and Postgres enforces them. So every delete cascade is written in application code, inside one transaction, and behaves the same on both. This is also where the counts for the delete confirmation come from, so there is one source of truth for "what goes".
 
-Dates with no time (close date, follow-up date) are stored as ISO `YYYY-MM-DD`. Moments (`occurred_at`, `created_at`) are stored as UTC ISO timestamps and shown in the browser's local time. "Today" always means the local date of the computer running the app. The browser and the server are the same machine, so they agree.
+Dates with no time (close date, follow-up date) are stored as ISO `YYYY-MM-DD`. Moments (`occurred_at`, `created_at`) are stored as UTC ISO timestamps and shown in the browser's local time. "Today" is the server's date, and the server runs in UTC. The server sends it to the browser (as `today` in `GET /api/meta`), and everything that needs it, including the late check on the pipeline board, uses that date, so every screen and every person agrees. Moments are still shown in the browser's local time.
 
 Money is stored as whole US dollars (integer). Cents are not needed for deal sizes.
+
+**Authorship.** Organizations, contacts, deals and activities each store who added them and who last changed them (`created_by_id`, `created_by_email`, `updated_by_id`, `updated_by_email`), set by the backend from the signed-in user. The rules are in `auth.md`.
 
 ## Rules
 
