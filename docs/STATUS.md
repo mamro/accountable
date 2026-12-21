@@ -12,7 +12,7 @@ The MVP described in `docs/changes/mvp/plan.md` is built, with all automated tes
 - Phase 6, dashboard: dashboard endpoint and the layout of mockup B.
 - Phase 7, polish and proof: Playwright suite written and passing, console-clean check, screenshots of every screen in `e2e/screenshots/`.
 
-- Dark mode (`docs/changes/dark-mode/`): a toggle at the top of the sidebar, remembered in the browser and applied before first paint. Every colour is a token with a light and a dark value in `frontend/src/styles.css`; charts read the same variables. Screenshots of the dashboard and the pipeline in both modes are in `docs/changes/dark-mode/`.
+- Dark mode (`docs/changes/dark-mode/`): a theme choice (now in the user menu), remembered in the browser and applied before first paint. Every colour is a token with a light and a dark value in `frontend/src/styles.css`; charts read the same variables. Screenshots of the dashboard and the pipeline in both modes are in `docs/changes/dark-mode/`.
 
 - Multi-user (`docs/changes/multi-user/`): Postgres on Supabase through `DATABASE_URL` (SQLite only in tests), migrations at start-up (`backend/migrations/`), Supabase Auth sign-in with email and password (plain `fetch`, no client library), the backend verifies the token on every `/api` route (`backend/app/auth.py`), each organization, contact, deal and activity records who added and last changed it, a top-bar search (`GET /api/search`), a user menu under the initials with Light, Dark and System, and the built app served by FastAPI on one port (`npm run serve`, `render.yaml`).
 
@@ -52,7 +52,6 @@ Then, from the repo root:
 ## Notes and deviations
 
 - Sample data: the spec asks for 9 won deals and also "a few in every month". Nine deals cannot fill twelve months, so they sit in 7 of the 12 months and the others are zero (the chart zero-fills them). The seed produces 71 activities (the spec says about 70).
-- `data/accountable.db` and `e2e/.data/e2e.db` from an earlier attempt used different table names. They were not touched. The app adds its own tables to the same file and loads the sample data into them. Delete the file for a clean start.
 - "A deal's probability or close date counts as set by hand" when the request carries a value that differs from the stored one. A request that repeats the stored value, together with a stage change, gets the new stage's default.
 - The e2e restart check starts a second API process on the same database file and reads the data back. It does not stop and restart the main test server.
 - The e2e suite has a test-only endpoint, `POST /api/_e2e/reset`, which exists only when `ACCOUNTABLE_E2E=1`.

@@ -25,4 +25,6 @@ Keep the spec up to date in the same change: update every area file in `docs/spe
 
 ## Checks
 
-`npm run check` (from the repo root) runs Prettier and ESLint, ruff, the complexity limit of 15, tsc and ty, gitleaks, then `npm test` with at least 80% unit test coverage. It fails if any step fails. Run it before calling a piece of work done. `npm run check:quick` is the same without the end-to-end tests, and it is what CI runs on every push (`.github/workflows/ci.yml`), so CI never runs the end-to-end tests: run the full `npm run check` locally. `npm run format` fixes the formatting. Don't weaken a rule to make it pass; if a rule doesn't suit the project, ask first.
+`npm run check` (from the repo root) runs Prettier and ESLint, ruff, the complexity limit of 15, tsc and ty, gitleaks, then `npm test` with at least 80% unit test coverage. It fails if any step fails. Run it before calling a piece of work done. `npm run check:quick` is the same without the end-to-end tests, and it is what CI runs on every push (`.github/workflows/ci.yml`), so CI never runs the end-to-end tests: run the full `npm run check` locally. `npm run format` fixes the formatting. `npm test` rewrites the proof screenshots in `docs/changes/dark-mode/`. Run `git checkout -- docs/changes/dark-mode` before finishing, so a change doesn't edit an older change's folder.
+
+Don't weaken a rule to make it pass; if a rule doesn't suit the project, ask first.

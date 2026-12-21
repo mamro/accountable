@@ -4,7 +4,7 @@ Part of the Accountable spec. The index is in `docs/spec.md`. The columns of eac
 
 ## Data model
 
-Postgres on Supabase, reached through the `DATABASE_URL` setting. SQLAlchemy Core, no raw SQL, so the same tables and queries also run on SQLite. The tests set `ACCOUNTABLE_DB` instead, a SQLite file of their own, and never reach Supabase. The tables are created and updated by migrations that run every time the app starts and change nothing when there is nothing new. The app never loads the sample data by itself (see `sample-data.md`). The data in the old local SQLite file is not moved across.
+Postgres on Supabase, reached through the `DATABASE_URL` setting. SQLAlchemy Core, no raw SQL (the one exception is migration 0002's `ALTER TABLE`), so the same tables and queries also run on SQLite. The tests set `ACCOUNTABLE_DB` instead, a SQLite file of their own, and never reach Supabase. The tables are created and updated by migrations that run every time the app starts and change nothing when there is nothing new. The app never loads the sample data by itself (see `sample-data.md`). The data in the old local SQLite file is not moved across.
 
 Foreign keys are declared. SQLite ignores them unless a `PRAGMA` is run, which would be raw SQL, and Postgres enforces them. So every delete cascade is written in application code, inside one transaction, and behaves the same on both. This is also where the counts for the delete confirmation come from, so there is one source of truth for "what goes".
 
