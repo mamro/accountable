@@ -69,3 +69,4 @@ Then, from the repo root:
 - Foreign keys are now declared (in migration 0001 and `db.py`). SQLite ignores them; Postgres enforces them. The delete rules already remove children first, but this has not been run against a real Postgres from here.
 - `render.yaml` assumes Render's Python runtime has Node for the frontend build. Not tried from here.
 - Two `serve.py` test servers can be left running if a Playwright run is killed; they hold `e2e/.data/e2e.db` and the next run fails with a PermissionError. Stop them (`e2e/serve.py`, `e2e/fake_auth.py`, the Vite server) and run again.
+- Several tabs: a tab re-reads the saved session before renewing and follows the `storage` event, so one tab's renewal or Sign out reaches the others. The sign-in stand-in now rotates refresh tokens and refuses a used one. (Independent review, finding 1.)

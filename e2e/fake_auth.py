@@ -7,6 +7,7 @@ setting the API server was given (ACCOUNTABLE_TEST_AUTH), so the API accepts the
 import json
 import os
 import sys
+import uuid
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
@@ -22,12 +23,16 @@ USERS = {
 KEY = os.environ["ACCOUNTABLE_TEST_AUTH"]
 HOUR = 3600
 state = {"refresh_fails": False}
+# Refresh tokens work once, like Supabase's: token -> email. A used one is refused.
+live_tokens: dict[str, str] = {}
 
 
 def session_for(email: str) -> dict:
+    refresh_token = f"refresh:{email}:{uuid.uuid4().hex}"
+    live_tokens[refresh_token] = email
     return {
         "access_token": make_token(email, key=KEY),
-        "refresh_token": f"refresh:{email}",
+        "refresh_token": refresh_token,
         "expires_in": HOUR,
         "token_type": "bearer",
         "user": {"id": user_id(email), "email": email},
@@ -91,8 +96,8 @@ class Handler(BaseHTTPRequestHandler):
             self._send(200, session_for(email))
 
     def _refresh_grant(self, body: dict):
-        email = str(body.get("refresh_token", "")).removeprefix("refresh:")
-        if state["refresh_fails"] or email not in USERS:
+        email = live_tokens.pop(str(body.get("refresh_token", "")), None)
+        if state["refresh_fails"] or email is None:
             self._send(
                 400, {"error_code": "refresh_token_not_found", "msg": "Invalid refresh token"}
             )

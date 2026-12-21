@@ -50,14 +50,27 @@ function setup(fetchImpl: (url: string, init: RequestInit) => Promise<Response>,
     saved ? { [SESSION_STORAGE_KEY]: JSON.stringify(saved) } : undefined,
   );
   const fetchMock = vi.fn(fetchImpl);
+  let storageChanged = () => {};
   const deps: AuthDeps = {
     fetch: fetchMock as unknown as typeof fetch,
     storage,
     supabaseUrl: "https://example.supabase.test",
     publishableKey: "sb_publishable_test",
     nowSeconds: () => 1000,
+    onStorageChange: (callback) => {
+      storageChanged = callback;
+      return () => {};
+    },
   };
-  return { store: createAuthStore(deps), fetchMock, storage };
+  return {
+    store: createAuthStore(deps),
+    fetchMock,
+    storage,
+    otherTabSaves: (saved: Session | null) => {
+      saveSession(saved, storage);
+      storageChanged();
+    },
+  };
 }
 
 describe("authView", () => {
@@ -222,6 +235,59 @@ describe("renewing", () => {
     const { store } = setup(() => reply(200, answer(2)), { ...session, expiresAt: 1020 });
     await store.start();
     expect(await store.accessToken()).toBe("access-2");
+  });
+});
+
+describe("two tabs", () => {
+  const renewedElsewhere: Session = {
+    accessToken: "access-9",
+    refreshToken: "refresh-9",
+    expiresAt: 5000,
+    email: "ana@example.com",
+  };
+
+  it("uses the session another tab already renewed, instead of the used-up refresh token", async () => {
+    const { store, fetchMock, storage } = setup(() => reply(400), session);
+    await store.start();
+    // The other tab renewed and saved, without this tab hearing about it.
+    saveSession(renewedElsewhere, storage);
+    await store.refresh();
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(store.getState().session).toEqual(renewedElsewhere);
+  });
+
+  it("renews with the newer refresh token when the other tab's session is also about to expire", async () => {
+    const { store, fetchMock, storage } = setup(() => reply(200, answer(2)), session);
+    await store.start();
+    saveSession({ ...renewedElsewhere, expiresAt: 1010 }, storage);
+    await store.refresh();
+    expect(JSON.parse(String(fetchMock.mock.calls[0][1].body))).toEqual({
+      refresh_token: "refresh-9",
+    });
+  });
+
+  it("follows another tab's renewal at once", async () => {
+    const { store, otherTabSaves } = setup(() => reply(400), session);
+    await store.start();
+    otherTabSaves(renewedElsewhere);
+    expect(store.getState().session).toEqual(renewedElsewhere);
+  });
+
+  it("signs out when another tab signs out, and tells listeners", async () => {
+    const { store, otherTabSaves, fetchMock } = setup(() => reply(204), session);
+    await store.start();
+    const listener = vi.fn();
+    store.subscribe(listener);
+    otherTabSaves(null);
+    expect(authView(store.getState())).toBe("signedOut");
+    expect(listener).toHaveBeenCalled();
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("ignores storage changes before it knows who is signed in", () => {
+    const { store, otherTabSaves } = setup(() => reply(400), session);
+    otherTabSaves(renewedElsewhere);
+    expect(authView(store.getState())).toBe("loading");
   });
 });
 

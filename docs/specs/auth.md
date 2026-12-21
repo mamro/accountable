@@ -12,6 +12,8 @@ Shown at every address when nobody is signed in. It holds the product name, an e
 
 The session survives a reload and closing the tab. When it ends (the token can't be refreshed, or the API answers that sign-in is needed) the person is returned to the sign-in screen. **Sign out** (in the user menu) ends the session and shows the sign-in screen. It also clears everything the app had loaded, so the next person in the same browser sees none of it.
 
+**Several tabs.** Tabs in the same browser share one session. When one tab renews it or signs out, the others follow at once, so Sign out reaches every open tab, and a renewal in one tab never signs another out.
+
 **Tests.** The end-to-end tests and `ui-check` sign in through a stand-in for Supabase Auth that issues test tokens for made-up users. It needs no real password and contacts nothing. It is switched on only by a setting that the test commands set. The app refuses to start if that setting is on while the real Supabase settings (`SUPABASE_URL`, `DATABASE_URL`) are present, and `render.yaml` never defines it.
 
 The browser holds only Supabase's publishable key. It never holds the database address or any secret.

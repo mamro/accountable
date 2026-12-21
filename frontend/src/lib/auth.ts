@@ -122,6 +122,8 @@ export interface AuthDeps {
   supabaseUrl: string;
   publishableKey: string;
   nowSeconds: () => number;
+  /** Calls back when another tab changes the saved session. Returns a way to stop listening. */
+  onStorageChange?: (callback: () => void) => () => void;
 }
 
 function browserDeps(): AuthDeps {
@@ -130,6 +132,13 @@ function browserDeps(): AuthDeps {
     supabaseUrl: (import.meta.env.SUPABASE_URL ?? "").replace(/\/$/, ""),
     publishableKey: import.meta.env.SUPABASE_PUBLISHABLE_KEY ?? "",
     nowSeconds: () => Date.now() / 1000,
+    onStorageChange(callback) {
+      const listener = (event: StorageEvent) => {
+        if (event.key === SESSION_STORAGE_KEY || event.key === null) callback();
+      };
+      globalThis.addEventListener?.("storage", listener);
+      return () => globalThis.removeEventListener?.("storage", listener);
+    },
   };
 }
 
@@ -141,6 +150,13 @@ export function createAuthStore(deps: AuthDeps) {
   function set(session: Session | null) {
     state = { loaded: true, session };
     saveSession(session, storage);
+    listeners.forEach((listener) => listener());
+  }
+
+  /** Another tab renewed or signed out: take what it saved, without writing it back. */
+  function adoptSavedSession() {
+    if (!state.loaded) return;
+    state = { loaded: true, session: readSession(storage) };
     listeners.forEach((listener) => listener());
   }
 
@@ -174,8 +190,15 @@ export function createAuthStore(deps: AuthDeps) {
 
   /** Renews the session. If Supabase refuses the refresh token the person is signed out. */
   const renew = singleFlight(async () => {
-    const current = state.session;
+    let current = state.session;
     if (!current) return;
+    // Refresh tokens work once. Another tab may already have renewed, so use what it saved.
+    const saved = readSession(storage);
+    if (saved && saved.refreshToken !== current.refreshToken) {
+      adoptSavedSession();
+      current = saved;
+      if (!needsRenewal(saved, deps.nowSeconds())) return;
+    }
     try {
       const response = await ask("token?grant_type=refresh_token", {
         refresh_token: current.refreshToken,
@@ -217,6 +240,8 @@ export function createAuthStore(deps: AuthDeps) {
     }
     if (!state.loaded) set(state.session);
   }
+
+  deps.onStorageChange?.(adoptSavedSession);
 
   return {
     getState: () => state,

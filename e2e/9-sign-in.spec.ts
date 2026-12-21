@@ -1,4 +1,5 @@
-import type { Page } from "@playwright/test";
+import type { APIRequestContext, Page } from "@playwright/test";
+import { TODAY } from "../playwright.config";
 import {
   USERS,
   expect,
@@ -122,6 +123,44 @@ test.describe("signed out", () => {
     } finally {
       await makeRefreshFail(request, false);
     }
+  });
+});
+
+test.describe("two tabs", () => {
+  test.use({ signedOut: true });
+
+  async function twoTabs(page: Page, request: APIRequestContext) {
+    const tokens = await tokensFor(request, USERS.ana);
+    const saved = sessionFrom(tokens);
+    // Valid now, but due for renewal once the clock moves on a few minutes.
+    await startSignedInAs(page, { ...saved, expiresAt: saved.expiresAt - 3540 });
+    await page.goto("/organizations");
+    await expect(mainNav(page)).toBeVisible();
+    const other = await page.context().newPage();
+    await other.goto("/organizations");
+    await expect(mainNav(other)).toBeVisible();
+    return other;
+  }
+
+  test("a renewal in one tab does not sign the other tab out", async ({ page, request }) => {
+    const other = await twoTabs(page, request);
+    const later = new Date(Date.parse(`${TODAY}T12:00:00Z`) + 120_000);
+    await page.clock.setFixedTime(later);
+    await mainNav(page).getByRole("link", { name: "Contacts" }).click();
+    await expect(page.getByRole("heading", { name: "Contacts" })).toBeVisible();
+    await mainNav(other).getByRole("link", { name: "Deals" }).click();
+    await expect(other.getByRole("heading", { name: "Deals" })).toBeVisible();
+    await expect(signInForm(other)).toHaveCount(0);
+    await other.reload();
+    await expect(mainNav(other)).toBeVisible();
+  });
+
+  test("Sign out in one tab signs the other tab out", async ({ page, request }) => {
+    const other = await twoTabs(page, request);
+    await signOut(page);
+    await expect(signInForm(page)).toBeVisible();
+    await expect(signInForm(other)).toBeVisible();
+    await expect(mainNav(other)).toHaveCount(0);
   });
 });
 
